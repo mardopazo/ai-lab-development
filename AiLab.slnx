@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CatalogSearch/CatalogSearch.csproj" />
+    <Project Path="src/LegacySoapSim/LegacySoapSim.csproj" />
+    <Project Path="src/McpServer/McpServer.csproj" />
+    <Project Path="src/PaymentsProxy/PaymentsProxy.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AiLab.Tests/AiLab.Tests.csproj" />
+  </Folder>
+</Solution>
