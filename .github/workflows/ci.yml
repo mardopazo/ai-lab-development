@@ -25,10 +25,11 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build and test
         run: |
-          if [ -f AiLab.sln ]; then
-            dotnet restore
-            dotnet build -c Release --no-restore
-            dotnet test -c Release --no-build
+          SLN=$(ls AiLab.slnx AiLab.sln 2>/dev/null | head -n 1)
+          if [ -n "$SLN" ]; then
+            dotnet restore "$SLN"
+            dotnet build "$SLN" -c Release --no-restore
+            dotnet test "$SLN" -c Release --no-build
           else
             echo "No solution yet. Run scripts/bootstrap to generate it."
           fi

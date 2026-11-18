@@ -2,24 +2,35 @@
 # Run from the repository root:  ./scripts/bootstrap.ps1
 $ErrorActionPreference = "Stop"
 
+# Windows PowerShell 5.1 does not stop on native command failures, so check every call.
+function Invoke-Dotnet {
+    & dotnet @args
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet $($args -join ' ') failed (exit code $LASTEXITCODE)"
+    }
+}
+
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET SDK not found. Install .NET 10 from https://dotnet.microsoft.com/download"
 }
-if (Test-Path "AiLab.sln") {
-    Write-Host "AiLab.sln already exists. Nothing to do."
+if ((Test-Path "AiLab.slnx") -or (Test-Path "AiLab.sln")) {
+    Write-Host "A solution file already exists. Nothing to do."
     exit 0
 }
 
-dotnet new sln -n AiLab
+# .NET 10 creates AiLab.slnx (the new XML solution format) by default
+Invoke-Dotnet new sln -n AiLab
+$sln = "AiLab.slnx"
+if (-not (Test-Path $sln)) { throw "Expected $sln was not created." }
 
 # Components (the folders already exist with a README; -o keeps them)
-dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
-dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
-dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
-dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
-dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
+Invoke-Dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
+Invoke-Dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
+Invoke-Dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
+Invoke-Dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
+Invoke-Dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
 
-dotnet sln AiLab.sln add `
+Invoke-Dotnet sln $sln add `
     src/LegacySoapSim/LegacySoapSim.csproj `
     src/PaymentsProxy/PaymentsProxy.csproj `
     src/CatalogSearch/CatalogSearch.csproj `
@@ -27,12 +38,12 @@ dotnet sln AiLab.sln add `
     tests/AiLab.Tests/AiLab.Tests.csproj
 
 # The tests project can reference the components it will test
-dotnet add tests/AiLab.Tests reference `
+Invoke-Dotnet add tests/AiLab.Tests reference `
     src/PaymentsProxy/PaymentsProxy.csproj `
     src/CatalogSearch/CatalogSearch.csproj
 
-# SOAP hosting for the fake legacy service (verify the package on NuGet before relying on it)
-dotnet add src/LegacySoapSim package SoapCore
+# SOAP hosting for the fake legacy service
+Invoke-Dotnet add src/LegacySoapSim package SoapCore
 
-dotnet build -c Release
+Invoke-Dotnet build $sln -c Release
 Write-Host "Done. Next: configure .env and start with docs/roadmap.md, Milestone 1."
