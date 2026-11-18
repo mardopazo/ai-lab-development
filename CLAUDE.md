@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this project is
 
-`ai-lab-development` is a public lab that shows how to add AI to a legacy-style integration stack with .NET 8 and Claude. It contains a fake SOAP service, a REST proxy over it, an AI-powered catalog search, and an MCP server that exposes both as tools.
+`ai-lab-development` is a public lab that shows how to add AI to a legacy-style integration stack with .NET 10 and Claude. It contains a fake SOAP service, a REST proxy over it, an AI-powered catalog search, and an MCP server that exposes both as tools.
 
 ## Hard rules
 
@@ -34,7 +34,7 @@ dotnet test
 
 ## Conventions
 
-- C# on .NET 8, nullable reference types on, file-scoped namespaces.
+- C# on .NET 10, nullable reference types on, file-scoped namespaces.
 - Small, focused commits with imperative messages.
 - Every new feature comes with tests. Every change to prompts or tools comes with an eval run.
 - Keep `docs/architecture.md` in sync with structural changes.

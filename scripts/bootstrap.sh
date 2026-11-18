@@ -3,16 +3,16 @@
 # Run from the repository root:  ./scripts/bootstrap.sh
 set -euo pipefail
 
-command -v dotnet >/dev/null || { echo ".NET SDK not found. Install .NET 8: https://dotnet.microsoft.com/download"; exit 1; }
+command -v dotnet >/dev/null || { echo ".NET SDK not found. Install .NET 10: https://dotnet.microsoft.com/download"; exit 1; }
 if [ -f AiLab.sln ]; then echo "AiLab.sln already exists. Nothing to do."; exit 0; fi
 
 dotnet new sln -n AiLab
 
-dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net8.0 --force
-dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net8.0 --force
-dotnet new console -n CatalogSearch -o src/CatalogSearch -f net8.0 --force
-dotnet new console -n McpServer      -o src/McpServer     -f net8.0 --force
-dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net8.0 --force
+dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
+dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
+dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
+dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
+dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
 
 dotnet sln AiLab.sln add \
   src/LegacySoapSim/LegacySoapSim.csproj \

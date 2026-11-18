@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw ".NET SDK not found. Install .NET 8 from https://dotnet.microsoft.com/download"
+    throw ".NET SDK not found. Install .NET 10 from https://dotnet.microsoft.com/download"
 }
 if (Test-Path "AiLab.sln") {
     Write-Host "AiLab.sln already exists. Nothing to do."
@@ -13,11 +13,11 @@ if (Test-Path "AiLab.sln") {
 dotnet new sln -n AiLab
 
 # Components (the folders already exist with a README; -o keeps them)
-dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net8.0 --force
-dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net8.0 --force
-dotnet new console -n CatalogSearch -o src/CatalogSearch -f net8.0 --force
-dotnet new console -n McpServer      -o src/McpServer     -f net8.0 --force
-dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net8.0 --force
+dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
+dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
+dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
+dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
+dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
 
 dotnet sln AiLab.sln add `
     src/LegacySoapSim/LegacySoapSim.csproj `

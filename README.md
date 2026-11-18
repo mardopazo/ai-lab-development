@@ -1,6 +1,6 @@
 # ai-lab-development
 
-A hands-on lab for building **AI-enabled applications on top of a legacy-style integration stack**, using .NET 8 and Claude.
+A hands-on lab for building **AI-enabled applications on top of a legacy-style integration stack**, using .NET 10 and Claude.
 
 Everything here is generic and uses **fictional data**. The goal is to show reusable patterns, not any real system:
 
@@ -30,7 +30,7 @@ flowchart LR
 
 ## Quick start
 
-Requirements: [.NET 8 SDK](https://dotnet.microsoft.com/download), Git.
+Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download), Git.
 
 ```powershell
 # Windows (PowerShell)
