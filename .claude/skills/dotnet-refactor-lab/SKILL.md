@@ -1,5 +1,5 @@
 ---
-name: dotnet-refactor
+name: dotnet-refactor-lab
 description: Refactor C# and VB.NET code safely. Use when asked to clean up, simplify, modernize or restructure .NET code without changing behavior.
 ---
 

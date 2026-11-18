@@ -22,7 +22,7 @@ Guidance for Claude Code when working in this repository.
 - `evals/`: query dataset and grading code
 - `data/`: fictional catalog data
 - `tests/`: unit and integration tests
-- `.claude/skills/`: project skills (dotnet-refactor, test-generator, doc-writer)
+- `.claude/skills/`: project skills (dotnet-refactor-lab, test-generator, doc-writer)
 
 ## Commands
 
