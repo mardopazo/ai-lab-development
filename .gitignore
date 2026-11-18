@@ -1,0 +1,34 @@
+# Secrets and local config - NEVER commit these
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+appsettings.*.local.json
+secrets.json
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.log
+publish/
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Local Claude Code state (keep .claude/skills, ignore the rest)
+.claude/settings.local.json
+
+# Local data / scratch
+*.db
+*.sqlite
+scratch/
