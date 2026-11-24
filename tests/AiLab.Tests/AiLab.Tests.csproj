@@ -9,9 +9,17 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets NuGet prune SoapCore's transitive System.Security.Cryptography.* packages
+         (vulnerable 8.0.x) in favor of the patched copies shipped in the ASP.NET Core shared framework. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PaymentsProxy\PaymentsProxy.csproj" />
     <ProjectReference Include="..\..\src\CatalogSearch\CatalogSearch.csproj" />
+    <ProjectReference Include="..\..\src\LegacySoapSim\LegacySoapSim.csproj" />
   </ItemGroup>
 
 </Project>
