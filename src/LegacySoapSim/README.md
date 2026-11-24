@@ -51,6 +51,7 @@ A `PENDING` order becomes `EXPIRED` once `ExpiresAfter` has passed (evaluated la
 
 `POST /admin/pay/{code}` marks a `PENDING` order as `PAID`. Returns 200, 404 (unknown) or 409 (not `PENDING`).
 Enabled only when `LegacySoapSim:EnableAdmin=true` (on in `appsettings.Development.json`, off by default).
+The startup log says whether it is `ENABLED` or `DISABLED`, and shows the configured expiry. It only accepts POST: a browser GET returns 405.
 
 ## Configuration
 

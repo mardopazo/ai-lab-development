@@ -30,10 +30,19 @@ var app = builder.Build();
     soap.SoapSerializer = SoapSerializer.XmlSerializer;
 });
 
-if (app.Services.GetRequiredService<IOptions<LegacySoapSimOptions>>().Value.EnableAdmin)
+var simOptions = app.Services.GetRequiredService<IOptions<LegacySoapSimOptions>>().Value;
+if (simOptions.EnableAdmin)
 {
     app.MapAdminEndpoints();
+    app.Logger.LogInformation("Admin endpoints ENABLED: POST {AdminRoute}", AdminEndpoints.PayRoute);
 }
+else
+{
+    app.Logger.LogInformation(
+        "Admin endpoints DISABLED (set LegacySoapSim:EnableAdmin=true to expose POST {AdminRoute})", AdminEndpoints.PayRoute);
+}
+
+app.Logger.LogInformation("Orders expire after {ExpiresAfter}", simOptions.ExpiresAfter);
 
 app.MapGet("/", () => "LegacySoapSim. WSDL at /soap?wsdl");
 

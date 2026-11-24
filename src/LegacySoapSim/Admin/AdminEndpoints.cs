@@ -9,9 +9,11 @@ namespace LegacySoapSim.Admin;
 /// </summary>
 public static class AdminEndpoints
 {
+    public const string PayRoute = "/admin/pay/{code}";
+
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/admin/pay/{code}", (string code, PaymentService service) =>
+        app.MapPost(PayRoute, (string code, PaymentService service) =>
         {
             var (outcome, status) = service.MarkAsPaid(code);
             return outcome switch
