@@ -1,0 +1,11 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:p="urn:ailab:legacy:payments:v1">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <p:CreatePaymentRequest>
+      <p:customerRef>CUST-0001</p:customerRef>
+      <p:amount>1500.50</p:amount>
+      <p:currency>ARS</p:currency>
+      <p:description>Cuota ficticia de noviembre</p:description>
+    </p:CreatePaymentRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

@@ -5,7 +5,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 ## Milestone 1: Foundation
 - [ ] Solution and projects generated (`scripts/bootstrap`)
 - [ ] CI: build, test, secret scan
-- [ ] `LegacySoapSim` with three operations
+- [x] `LegacySoapSim` with three operations
 - [ ] Project skills in `.claude/skills`
 
 ## Milestone 2: AI catalog search

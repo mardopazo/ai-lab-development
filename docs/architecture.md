@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 ### LegacySoapSim
-A fake SOAP service for payment requests. Operations (planned): `CreatePaymentRequest`, `GetPaymentStatus`, `CancelPaymentRequest`. State is in memory. It intentionally behaves like a legacy system: verbose XML, coarse error codes.
+A fake SOAP service for payment requests (SoapCore, `XmlSerializer`), listening on `http://localhost:5100/soap` with the WSDL at `?wsdl`. Operations: `CreatePaymentRequest`, `GetPaymentStatus`, `CancelPaymentRequest`. State is in memory. It intentionally behaves like a legacy system: verbose XML, coarse numeric result codes in the body with HTTP 200, and `PENDING` orders that expire after a configurable time. A non-SOAP `POST /admin/pay/{code}` hook (Development only) marks orders as paid so the proxy can be tested end to end. Details in [src/LegacySoapSim/README.md](../src/LegacySoapSim/README.md).
 
 ### PaymentsProxy
 Wraps the SOAP service behind a clean REST API. Responsibilities:
