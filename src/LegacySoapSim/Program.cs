@@ -30,6 +30,7 @@ var app = builder.Build();
     soap.SoapSerializer = SoapSerializer.XmlSerializer;
 });
 
+// Admin endpoints are optional and disabled by default.
 var simOptions = app.Services.GetRequiredService<IOptions<LegacySoapSimOptions>>().Value;
 if (simOptions.EnableAdmin)
 {
