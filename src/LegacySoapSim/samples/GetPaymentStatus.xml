@@ -1,0 +1,8 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:p="urn:ailab:legacy:payments:v1">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <p:GetPaymentStatus>
+      <p:orderCode>PR00000001</p:orderCode>
+    </p:GetPaymentStatus>
+  </soapenv:Body>
+</soapenv:Envelope>

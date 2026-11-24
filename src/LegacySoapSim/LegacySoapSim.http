@@ -1,0 +1,47 @@
+# Requests for the VS / Rider / VS Code REST Client. Run the service first:
+#   dotnet run --project src/LegacySoapSim
+
+@host = http://localhost:5100
+@orderCode = PR00000001
+
+### WSDL
+GET {{host}}/soap?wsdl
+
+### CreatePaymentRequest
+POST {{host}}/soap
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "urn:ailab:legacy:payments:v1/PaymentService/CreatePaymentRequest"
+
+< ./samples/CreatePaymentRequest.xml
+
+### CreatePaymentRequest with invalid amount (ResultCode 01, still HTTP 200)
+POST {{host}}/soap
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "urn:ailab:legacy:payments:v1/PaymentService/CreatePaymentRequest"
+
+< ./samples/CreatePaymentRequest.invalid-amount.xml
+
+### GetPaymentStatus
+POST {{host}}/soap
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "urn:ailab:legacy:payments:v1/PaymentService/GetPaymentStatus"
+
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:p="urn:ailab:legacy:payments:v1">
+  <soapenv:Body>
+    <p:GetPaymentStatus><p:orderCode>{{orderCode}}</p:orderCode></p:GetPaymentStatus>
+  </soapenv:Body>
+</soapenv:Envelope>
+
+### CancelPaymentRequest
+POST {{host}}/soap
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "urn:ailab:legacy:payments:v1/PaymentService/CancelPaymentRequest"
+
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:p="urn:ailab:legacy:payments:v1">
+  <soapenv:Body>
+    <p:CancelPaymentRequest><p:orderCode>{{orderCode}}</p:orderCode></p:CancelPaymentRequest>
+  </soapenv:Body>
+</soapenv:Envelope>
+
+### Admin: mark as paid (Development only, not SOAP)
+POST {{host}}/admin/pay/{{orderCode}}
