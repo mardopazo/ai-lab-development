@@ -23,6 +23,7 @@ Guidance for Claude Code when working in this repository.
 - `data/`: fictional catalog data
 - `tests/`: unit and integration tests
 - `.claude/skills/`: project skills (dotnet-refactor-lab, test-generator, doc-writer, pr-description)
+- `.claude/agents/`: project subagents (data-policy-reviewer)
 
 ## Commands
 
@@ -39,3 +40,4 @@ dotnet test
 - Every new feature comes with tests. Every change to prompts or tools comes with an eval run.
 - Keep `docs/architecture.md` in sync with structural changes.
 - Prefer verifying package names and versions against NuGet before adding a dependency.
+- Before every commit or pull request, delegate to the `data-policy-reviewer` subagent, passing the output of `git diff --name-only main...HEAD`, and fix every BLOCK finding.

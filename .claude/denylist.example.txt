@@ -1,0 +1,13 @@
+# Example denylist for the data-policy-reviewer subagent.
+#
+# Copy this file to .claude/denylist.local.txt (it is git-ignored) and replace
+# the examples with the real terms that must NEVER appear in this public repo:
+# names of employers, agencies, clients, internal systems, internal hostnames,
+# project code names, and so on.
+#
+# One term per line. Lines starting with # are comments. Matching is
+# case-insensitive. NEVER put real terms in this example file: it is committed.
+
+ExampleAgencyName
+ExampleInternalSystem
+internal.example-corp.test

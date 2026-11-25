@@ -32,3 +32,6 @@ Thumbs.db
 *.db
 *.sqlite
 scratch/
+
+# Private denylist for the data-policy-reviewer subagent (real terms; never commit)
+.claude/denylist.local.txt
