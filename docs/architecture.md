@@ -26,8 +26,9 @@ flowchart LR
 A fake SOAP service for payment requests (SoapCore, `XmlSerializer`), listening on `http://localhost:5100/soap` with the WSDL at `?wsdl`. Operations: `CreatePaymentRequest`, `GetPaymentStatus`, `CancelPaymentRequest`. State is in memory. It intentionally behaves like a legacy system: verbose XML, coarse numeric result codes in the body with HTTP 200, and `PENDING` orders that expire after a configurable time. A non-SOAP `POST /admin/pay/{code}` hook (Development only) marks orders as paid so the proxy can be tested end to end. Details in [src/LegacySoapSim/README.md](../src/LegacySoapSim/README.md).
 
 ### PaymentsProxy
-Wraps the SOAP service behind a clean REST API. Responsibilities:
-- Translate REST/JSON to SOAP/XML and back.
+Wraps the SOAP service behind a clean REST API on `http://localhost:5200`. It creates, reads and cancels payments, and turns numeric codes and connection failures into HTTP errors with a stable `code`. Creating is idempotent through an `Idempotency-Key` header, kept in memory. The proxy has its own copy of the SOAP contract and does not reference the `LegacySoapSim` project.
+
+Planned:
 - Apply business rules (amount limits, duplicate detection, expiry).
 - Log every request and response, with sensitive fields masked.
 - Verify payment status on demand and through a background check.

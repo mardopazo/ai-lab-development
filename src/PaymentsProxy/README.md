@@ -2,20 +2,84 @@
 
 A REST API in front of `LegacySoapSim`. Clients talk JSON; the proxy talks SOAP.
 
-## Responsibilities
+## Run
 
-- Translate REST/JSON to SOAP/XML and back.
-- Business rules: amount limits, duplicate detection, expiry.
-- Log every request and response with sensitive fields masked.
-- Verify payment status on demand and with a background check.
+Start both services, each in its own terminal:
 
-## Planned endpoints
+```bash
+dotnet run --project src/LegacySoapSim
+dotnet run --project src/PaymentsProxy
+```
+
+The API listens on `http://localhost:5200`. There are ready-made requests in [`PaymentsProxy.http`](PaymentsProxy.http).
+
+## Endpoints
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/payments` | Create a payment request |
-| `GET` | `/payments/{code}` | Get status (verifies against the SOAP service) |
-| `DELETE` | `/payments/{code}` | Cancel a pending request |
+| `POST` | `/payments` | Create a payment request. Needs an `Idempotency-Key` header |
+| `GET` | `/payments/{code}` | Read the status from the SOAP service |
+| `DELETE` | `/payments/{code}` | Cancel a pending payment |
+
+```http
+POST http://localhost:5200/payments
+Idempotency-Key: demo-1
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": 1500.50, "currency": "ARS", "description": "Demo order" }
+```
+
+## Errors
+
+Errors are problem details (RFC 9457) with a stable `code`:
+
+| HTTP | `code` | Cause |
+|---|---|---|
+| 400 | `invalid_amount`, `invalid_currency`, `missing_field` | Legacy codes `01`, `04`, `05` |
+| 400 | `idempotency_key_required` | No key, or longer than 200 characters |
+| 404 | `payment_not_found` | Legacy code `02` |
+| 409 | `payment_not_cancellable` | Legacy code `03` |
+| 422 | `idempotency_key_reused` | The key was used with other data |
+| 502 | `legacy_unavailable` | The SOAP service cannot be reached |
+| 502 | `legacy_bad_reply` | SOAP Fault, cut connection or a reply that makes no sense |
+| 504 | `legacy_timeout` | No reply in time |
+
+A body that is not valid JSON also returns 400, without a `code`.
+
+## Repeating a creation
+
+The caller chooses one key per payment and repeats the same key when it retries.
+
+- The first request returns 201. Repeating it with the same data returns 200 and the same payment as it was when created. Use `GET` for its current status.
+- If the first request is still running, the repeated one waits for its result.
+- A request that failed or was rejected is not remembered, so its key can be used again.
+- Keys are kept in memory for 24 hours. A restart forgets them, and then repeating a request creates another payment.
+- `LegacySoapSim` starts numbering again when it restarts, so restart both services together.
+
+The proxy never retries a creation on its own. After a timeout or a cut connection it cannot know whether the payment was created, because the SOAP service can only be asked by code. Repeating the request may leave an extra payment there. Nobody has its code, so nobody can pay it, and it expires. This is safe only because creating a payment does not charge anything.
+
+Reading is retried once. Cancelling is not: if the first call did cancel, the second one would say that it cannot be cancelled.
+
+## Configuration
+
+| Key | Environment variable | Default |
+|---|---|---|
+| `PaymentsProxy:LegacySoapUrl` | `LEGACY_SOAP_URL` | `http://localhost:5100/soap` |
+| `PaymentsProxy:LegacyTimeout` | `PaymentsProxy__LegacyTimeout` | `00:00:10` |
+| `PaymentsProxy:IdempotencyRetention` | `PaymentsProxy__IdempotencyRetention` | `1.00:00:00` (24 hours) |
+
+These are real environment variables: this project does not read `.env`.
+
+## SOAP client
+
+It uses `System.ServiceModel.Http` with its own copy of the contract and no reference to the `LegacySoapSim` project, as with a system of someone else.
+
+## Planned
+
+- Business rules: amount limits and duplicate detection.
+- Log every request and response with sensitive fields masked.
+- Background check of pending payments.
 
 ## Status
-Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 3.
+
+Milestone 3 in progress. See [docs/roadmap.md](../../docs/roadmap.md).

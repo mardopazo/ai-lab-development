@@ -1,0 +1,35 @@
+@host = http://localhost:5200
+@legacy = http://localhost:5100
+
+### Create (201). Send it again: 200 with the same payment
+POST {{host}}/payments
+Idempotency-Key: demo-1
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": 1500.50, "currency": "ARS", "description": "Demo order" }
+
+### Same key with another amount (422)
+POST {{host}}/payments
+Idempotency-Key: demo-1
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": 99, "currency": "ARS", "description": "Demo order" }
+
+### Invalid amount (400)
+POST {{host}}/payments
+Idempotency-Key: demo-2
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": -5, "currency": "ARS" }
+
+### Status
+GET {{host}}/payments/PR00000001
+
+### Mark as paid, on the SOAP service
+POST {{legacy}}/admin/pay/PR00000001
+
+### Cancel (409 if it is paid)
+DELETE {{host}}/payments/PR00000001
+
+### Unknown code (404)
+GET {{host}}/payments/PR99999999
