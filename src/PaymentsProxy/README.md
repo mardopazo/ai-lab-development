@@ -11,7 +11,7 @@ dotnet run --project src/LegacySoapSim
 dotnet run --project src/PaymentsProxy
 ```
 
-The API listens on `http://localhost:5200`. Every request needs a token, see [Authentication](#authentication). There are ready-made requests in [`PaymentsProxy.http`](PaymentsProxy.http).
+The API listens on `http://localhost:5200`. Every request needs a token, see [Authentication](#authentication). There are ready-made requests in [`PaymentsProxy.http`](PaymentsProxy.http). In Visual Studio, the launch profile **Payments (SOAP + proxy)** starts both services.
 
 ## Authentication
 
@@ -104,7 +104,7 @@ If the SOAP service is down, it logs a warning and tries again in the next round
 
 Every request and response is logged with its status, time, client, payment code and error code. The trace ID in brackets is part of the `traceId` of the error responses.
 
-The customer reference is masked (`****01`). The token, the description and the idempotency key are never logged. A client that is not a plain identifier, such as an email, is shown as `(hidden)`. Neither is a path that is not one of this API, since it could hold anything.
+The customer reference is masked (`****01`). The token, the description and the idempotency key are never logged. A client that is not a plain identifier, such as an email, is shown as `(hidden)`. A path that is not one of this API is not written either, since it could hold anything.
 
 ## Configuration
 

@@ -60,6 +60,8 @@ The startup log says whether it is `ENABLED` or `DISABLED`, and shows the config
 | `LegacySoapSim:ExpiresAfter` | `LegacySoapSim__ExpiresAfter` | `00:15:00` |
 | `LegacySoapSim:EnableAdmin` | `LegacySoapSim__EnableAdmin` | `false` (`true` in Development) |
 
+These are real environment variables: this project does not read `.env`. The orders are kept in memory, so a restart deletes them and the codes start again from `PR00000001`.
+
 ## SoapCore note
 
 On `WebApplication`, `app.UseSoapEndpoint<T>(...)` does not compile (CS0121: ambiguous between the `IApplicationBuilder` and `IEndpointRouteBuilder` overloads). `Program.cs` casts to `IEndpointRouteBuilder` to pick the endpoint-routing one.

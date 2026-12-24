@@ -20,7 +20,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 ## Milestone 3: Payments proxy and MCP
 - [x] `PaymentsProxy`: REST over SOAP, business rules, masked logging, JWT authentication and background check
 - [ ] `McpServer` exposing proxy and catalog tools
-- [ ] Integration tests across components
+- [~] Integration tests across components: proxy and SOAP service (done), `McpServer`
 - [ ] Short demo recording
 
 ## Milestone 4: Provider abstraction
