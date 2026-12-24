@@ -14,3 +14,9 @@ GET {{host}}/api/products?category=laptops
 
 ### Stock of one product and size
 GET {{host}}/api/products/JKT-001/stock?size=M
+
+### Ask the chat. Add "conversationId" from the answer to continue it
+POST {{host}}/api/chat
+Content-Type: application/json
+
+{ "message": "waterproof jacket under 80 dollars in size M" }

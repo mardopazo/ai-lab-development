@@ -10,5 +10,8 @@ public interface IProductCatalog
     /// <exception cref="ArgumentException">A filter has a value the catalog cannot match, such as an unknown category.</exception>
     SearchResult Search(SearchCriteria criteria);
 
+    /// <summary>The product with that ID, or null if there is none.</summary>
+    Product? Find(string productId);
+
     StockCheck CheckStock(string productId, string size);
 }

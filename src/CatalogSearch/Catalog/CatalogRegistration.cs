@@ -53,7 +53,8 @@ public static class CatalogRegistration
             }
         }
 
+        // The value is left out: it can come from .env, where a key may have been pasted on the wrong line.
         throw new InvalidOperationException(
-            $"Unknown Catalog:Provider '{value}'. Valid values: {string.Join(", ", Enum.GetNames<CatalogProvider>())}.");
+            $"Unknown Catalog:Provider. Valid values: {string.Join(", ", Enum.GetNames<CatalogProvider>())}.");
     }
 }

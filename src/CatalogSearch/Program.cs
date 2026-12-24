@@ -1,15 +1,24 @@
 using CatalogSearch.Catalog;
+using CatalogSearch.Chat;
+using CatalogSearch.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddDotEnvFile(builder.Environment.ContentRootPath);
 builder.Services.AddProductCatalog();
+builder.Services.AddCatalogChat();
 
 var app = builder.Build();
 
-// Load the catalog now, so a missing file or a wrong setting stops the startup and not the first request.
+// Create both now, so a missing file or a wrong setting stops the startup and not the first request.
 app.Services.GetRequiredService<IProductCatalog>();
+app.Services.GetRequiredService<IChatModel>();
 
-app.MapGet("/", () => "CatalogSearch. Try /api/products?category=jackets&maxPrice=80");
+// The chat page, in wwwroot.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapChat();
 
 app.MapGet("/api/products", (
     IProductCatalog catalog,

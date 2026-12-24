@@ -15,7 +15,7 @@ public sealed class CatalogProviderTests : IDisposable
     public void Dispose() => _database.Dispose();
 
     private WebApplicationFactory<AssemblyMarker> CreateFactory(string provider) =>
-        new WebApplicationFactory<AssemblyMarker>().WithWebHostBuilder(builder =>
+        new CatalogSearchFactory().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Catalog:Provider", provider);
             builder.UseSetting("Catalog:SqlitePath", _database.DbPath);
