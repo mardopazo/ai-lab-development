@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 # Generates the .NET solution and projects for ai-lab-development.
-# Run from the repository root:  ./scripts/bootstrap.sh
+# Only needed to start from zero. A clone already has everything, so there it changes nothing.
+# Run:  ./scripts/bootstrap.sh
 set -euo pipefail
 
+# Always work in the repository root, wherever this is run from.
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
 command -v dotnet >/dev/null || { echo ".NET SDK not found. Install .NET 10: https://dotnet.microsoft.com/download"; exit 1; }
-if [ -f AiLab.slnx ] || [ -f AiLab.sln ]; then echo "A solution file already exists. Nothing to do."; exit 0; fi
+# Projects count too: "dotnet new --force" below would overwrite their Program.cs.
+if [ -f AiLab.slnx ] || [ -f AiLab.sln ] || compgen -G "src/*/*.csproj" >/dev/null; then
+  echo "The solution or its projects already exist, so there is nothing to generate."
+  echo "Next: dotnet build, dotnet test, and see README.md to run the services."
+  exit 0
+fi
 
 # .NET 10 creates AiLab.slnx (the new XML solution format) by default
 dotnet new sln -n AiLab

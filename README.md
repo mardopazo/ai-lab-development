@@ -42,6 +42,8 @@ dotnet build
 dotnet test
 ```
 
+`scripts/bootstrap` generates the solution from zero. A clone already has it, so you do not need to run it.
+
 No key is needed: the catalog chat starts with a simulated model. To use Claude, which bills every question, copy `.env.example` to `.env` and follow [src/CatalogSearch](src/CatalogSearch/README.md#models). Never commit `.env`.
 
 ### Visual Studio

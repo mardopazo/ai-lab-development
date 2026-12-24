@@ -1,5 +1,6 @@
 # Generates the .NET solution and projects for ai-lab-development.
-# Run from the repository root:  ./scripts/bootstrap.ps1
+# Only needed to start from zero. A clone already has everything, so there it changes nothing.
+# Run:  ./scripts/bootstrap.ps1
 $ErrorActionPreference = "Stop"
 
 # Windows PowerShell 5.1 does not stop on native command failures, so check every call.
@@ -13,9 +14,16 @@ function Invoke-Dotnet {
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET SDK not found. Install .NET 10 from https://dotnet.microsoft.com/download"
 }
-if ((Test-Path "AiLab.slnx") -or (Test-Path "AiLab.sln")) {
-    Write-Host "A solution file already exists. Nothing to do."
-    exit 0
+
+# Always work in the repository root, wherever this is run from.
+Push-Location (Split-Path $PSScriptRoot)
+try {
+
+# Projects count too: "dotnet new --force" below would overwrite their Program.cs.
+if ((Test-Path "AiLab.slnx") -or (Test-Path "AiLab.sln") -or (Test-Path "src/*/*.csproj")) {
+    Write-Host "The solution or its projects already exist, so there is nothing to generate."
+    Write-Host "Next: dotnet build, dotnet test, and see README.md to run the services."
+    return
 }
 
 # .NET 10 creates AiLab.slnx (the new XML solution format) by default
@@ -47,3 +55,8 @@ Invoke-Dotnet add src/LegacySoapSim package SoapCore
 
 Invoke-Dotnet build $sln -c Release
 Write-Host "Done. Next: configure .env and start with docs/roadmap.md, Milestone 1."
+
+}
+finally {
+    Pop-Location
+}
