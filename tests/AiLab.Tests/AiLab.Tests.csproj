@@ -32,4 +32,8 @@
     <ProjectReference Include="..\..\src\LegacySoapSim\LegacySoapSim.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\evals\dataset.sample.jsonl" Link="dataset.sample.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

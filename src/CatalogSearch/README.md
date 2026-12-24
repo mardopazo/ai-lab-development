@@ -1,6 +1,6 @@
 # CatalogSearch
 
-Search over a fictional product catalog. Today it is a filtered search over HTTP; the natural-language chat with Claude is the next step.
+Search over a fictional product catalog, through a chat page and an HTTP API. The chat uses a simulated model; connecting it to Claude is the next step.
 
 ## Run
 
@@ -16,6 +16,8 @@ Listens on `http://localhost:5300`. Ready-made requests are in [`CatalogSearch.h
 |---|---|---|
 | `GET` | `/api/products` | Search with optional filters, combined with AND |
 | `GET` | `/api/products/{id}/stock?size=M` | Stock of one product in one size |
+| `POST` | `/api/chat` | Ask a question: `message`, and `conversationId` to continue a chat |
+| `GET` | `/api/chat/model` | Which model is answering |
 
 Filters of `/api/products`: `text`, `category`, `color`, `size`, `minPrice`, `maxPrice` (both inclusive), `waterproof`, `inStockOnly`, `limit` (1 to 50, default 20).
 
@@ -49,14 +51,30 @@ $env:Catalog__Provider = "Sqlite"; dotnet run --project src/CatalogSearch
 - An existing database is not updated when `catalog.json` changes. Delete the `.db` file to create it again.
 - Both providers implement `IProductCatalog` and run the same tests, so they return the same results.
 
-## Planned: natural-language chat
+## Chat
 
-- A web page with a messaging-style chat. Below it, a table shows the products found by each query.
-- Example: *"waterproof jacket under 80 dollars, size M, in stock"* becomes tool calls (`search_products`, `check_stock`) instead of being answered from the model's memory.
-- The model never invents products: every product shown must come from a tool result.
-- Static instructions and the catalog schema use prompt caching.
-- Quality is measured with the eval suite in [`/evals`](../../evals).
-- The model is accessed through a provider interface so the Anthropic API and Amazon Bedrock can be swapped by configuration (see `.env.example`).
+Open `http://localhost:5300` for a messaging-style chat. Below it, each question adds a table with the products found and the tool calls that found them.
+
+- A question becomes tool calls (`search_products`, `check_stock`), whose results go back to the model until it answers.
+- The model answers with a text and product IDs. An ID that no tool returned in that chat is dropped, and the table is filled from the catalog, so it cannot show an invented product. The text itself is not checked.
+- An invalid tool call goes back to the model as an error it can correct. After 6 rounds without an answer, the question fails.
+- Chats are kept in server memory for 30 idle minutes, with up to 20 questions each.
+
+**The model is simulated for now** (`Chat:Provider` = `Simulated`). It recognizes a fixed list of English and Spanish words, reads each question on its own, and needs no credentials. The Claude provider is the next step and implements the same `IChatModel` interface.
+
+## Settings in `.env`
+
+Copy `.env.example` to `.env` in the repository root. The app reads it at startup, and git ignores it.
+
+- Real environment variables win over `.env`, and `.env` wins over `appsettings.json`.
+- Any setting works, with `__` between levels: `Catalog__Provider=Sqlite`.
+- The values stay inside this app; they are not added to the process environment.
+
+## Planned
+
+- Claude as the model, then Amazon Bedrock behind the same interface.
+- Prompt caching for the static instructions and the catalog schema.
+- Quality measured with the eval suite in [`/evals`](../../evals). The unit tests already run its sample queries against the simulated model.
 
 ## Status
 

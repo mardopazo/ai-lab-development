@@ -1,13 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using CatalogSearch;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace AiLab.Tests.CatalogSearch;
 
-public class CatalogEndpointTests(WebApplicationFactory<AssemblyMarker> factory)
-    : IClassFixture<WebApplicationFactory<AssemblyMarker>>
+public class CatalogEndpointTests(CatalogSearchFactory factory) : IClassFixture<CatalogSearchFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 

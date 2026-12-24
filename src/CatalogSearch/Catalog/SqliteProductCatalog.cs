@@ -84,7 +84,12 @@ public sealed class SqliteProductCatalog : IProductCatalog
             ORDER BY price_cents, page.id COLLATE BINARY, position
             """;
         command.Parameters.AddWithValue("$limit", criteria.Limit);
+        return ReadProducts(command);
+    }
 
+    // Expects one row per size, with the sizes of a product together.
+    private static SearchResult ReadProducts(SqliteCommand command)
+    {
         var total = 0;
         var products = new List<Product>();
         var stock = new List<SizeStock>();
@@ -105,6 +110,22 @@ public sealed class SqliteProductCatalog : IProductCatalog
         }
 
         return new SearchResult(total, products);
+    }
+
+    public Product? Find(string productId)
+    {
+        using var connection = Open(_connectionString);
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT p.id, name, category, color, price_cents, waterproof, description, 1, size, quantity
+            FROM products p
+            JOIN product_stock s ON s.product_id = p.id
+            WHERE p.id = $id
+            ORDER BY position
+            """;
+        command.Parameters.AddWithValue("$id", productId);
+        return ReadProducts(command).Products.SingleOrDefault();
     }
 
     public StockCheck CheckStock(string productId, string size)

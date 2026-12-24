@@ -28,6 +28,8 @@ public sealed class InMemoryProductCatalog : IProductCatalog
         return new SearchResult(matches.Count, matches.Take(criteria.Limit).ToList());
     }
 
+    public Product? Find(string productId) => _byId.GetValueOrDefault(productId);
+
     public StockCheck CheckStock(string productId, string size)
     {
         if (!_byId.TryGetValue(productId, out var product))

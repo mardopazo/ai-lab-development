@@ -161,6 +161,20 @@ public abstract class ProductCatalogTests
         Assert.Throws<ArgumentException>(() => _sut.Search(criteria));
     }
 
+    // ---- Find ----
+
+    [Fact]
+    public void Find_KnownId_ReturnsTheCompleteProductInAnyCase()
+    {
+        Assert.Equivalent(Products[2], _sut.Find("jkt-c"), strict: true);
+    }
+
+    [Fact]
+    public void Find_UnknownId_ReturnsNull()
+    {
+        Assert.Null(_sut.Find("NOPE"));
+    }
+
     // ---- CheckStock ----
 
     [Theory]

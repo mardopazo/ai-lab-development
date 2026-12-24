@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog chat</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <main>
+    <section class="chat" aria-label="Chat">
+      <header class="chat-header">
+        <span class="avatar" aria-hidden="true">C</span>
+        <div>
+          <h1>Catalog assistant</h1>
+          <p id="model">Connecting…</p>
+        </div>
+        <button id="new-chat" type="button">New chat</button>
+      </header>
+
+      <div id="messages" class="messages" role="log" aria-live="polite" tabindex="0"></div>
+
+      <form id="form" class="composer">
+        <input id="input" type="text" maxlength="500" autocomplete="off" autofocus
+               aria-label="Message" placeholder="Type a message">
+        <button id="send" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 20.5 21 12 3 3.5V10l12 2-12 2z"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <section aria-labelledby="results-title">
+      <h2 id="results-title">Results</h2>
+      <p id="no-results" class="hint">The products found by each question will appear here.</p>
+      <div id="results"></div>
+    </section>
+  </main>
+  <script src="chat.js"></script>
+</body>
+</html>
