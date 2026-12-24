@@ -12,8 +12,8 @@ Status legend: [ ] planned, [~] in progress, [x] done
 - [x] Fictional catalog dataset (200 products) with filtered search and stock check
 - [x] Catalog storage chosen by configuration: JSON in memory or SQLite
 - [ ] First end-to-end natural-language query
-- [ ] Web page: messaging-style chat with a results table per query
-- [ ] Tool use: `search_products`, `check_stock`, filters
+- [x] Web page: messaging-style chat with a results table per query
+- [~] Tool use, with a simulated model until Claude is connected: `search_products`, `check_stock`, filters
 - [ ] Prompt caching
 - [ ] Eval dataset (about 20 queries) and graded results in the README
 
@@ -24,7 +24,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 - [ ] Short demo recording
 
 ## Milestone 4: Provider abstraction
-- [ ] Model provider interface in `CatalogSearch`
+- [x] Model provider interface in `CatalogSearch`
 - [ ] Anthropic API provider
 - [ ] Amazon Bedrock provider
 - [ ] Same eval suite run on both providers

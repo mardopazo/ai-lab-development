@@ -33,9 +33,11 @@ Wraps the SOAP service behind a clean REST API. Responsibilities:
 - Verify payment status on demand and through a background check.
 
 ### CatalogSearch
-Web application on `http://localhost:5300`. Today it exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog`. There are two implementations, chosen by the `Catalog:Provider` setting: in memory from `data/catalog.json` (default), or a SQLite database created from that file.
+Web application on `http://localhost:5300`. It serves a chat page and exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog`. There are two implementations, chosen by the `Catalog:Provider` setting: in memory from `data/catalog.json` (default), or a SQLite database created from that file.
 
-Planned: natural-language search from a web page with a messaging-style chat and a table with the results of each query. The model calls tools (`search_products`, `check_stock`, filters) instead of guessing. Uses prompt caching for the static catalog schema and instructions. Quality is measured by the eval suite.
+The page has a messaging-style chat and a table with the results of each query. `ChatService` runs the tool-use loop: the model calls `search_products` and `check_stock` instead of guessing, and only products returned by a tool can be shown. The model sits behind `IChatModel`; today it is a simulated one that needs no credentials.
+
+Planned: Claude as the model, with prompt caching for the static catalog schema and instructions. Quality is measured by the eval suite.
 
 ### McpServer
 Exposes selected capabilities of the proxy and the catalog as MCP tools and resources so any MCP-compatible assistant can use them.
@@ -45,7 +47,7 @@ Exposes selected capabilities of the proxy and the catalog as MCP tools and reso
 - **Configuration:** environment variables, see `.env.example`.
 - **Security:** no secrets in the repo; masked logs; fictional data.
 - **Quality:** unit tests, integration tests and evals run in CI. Evals that call a model run on demand; CI uses a recorded/mocked mode.
-- **Provider abstraction (planned):** `CatalogSearch` talks to the model through an interface so the provider (Anthropic API or Amazon Bedrock) can be swapped by configuration.
+- **Provider abstraction:** `CatalogSearch` talks to the model through `IChatModel`, so the provider (Anthropic API or Amazon Bedrock) can be swapped by configuration.
 
 ## Decisions
 
