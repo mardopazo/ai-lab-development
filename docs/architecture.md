@@ -28,7 +28,8 @@ A fake SOAP service for payment requests (SoapCore, `XmlSerializer`), listening 
 ### PaymentsProxy
 Wraps the SOAP service behind a clean REST API on `http://localhost:5200`. It creates, reads and cancels payments, and turns numeric codes and connection failures into HTTP errors with a stable `code`. Creating is idempotent through an `Idempotency-Key` header, kept in memory. The proxy has its own copy of the SOAP contract and does not reference the `LegacySoapSim` project.
 
-- Business rules: a configurable largest amount per currency, and no second payment with the same customer, amount and currency while the first is pending.
+- Callers authenticate with a JWT, which the proxy validates but does not issue. Scopes separate reading from writing, and each client only reaches the payments it created.
+- Business rules: a configurable largest amount per currency, and no second payment from the same client with the same customer, amount and currency while the first is pending.
 - Every request and response is logged, with the customer reference masked and free text left out.
 - Planned: a background check of pending payments.
 
@@ -45,7 +46,7 @@ Exposes selected capabilities of the proxy and the catalog as MCP tools and reso
 ## Cross-cutting concerns
 
 - **Configuration:** environment variables, see `.env.example`.
-- **Security:** no secrets in the repo; masked logs; fictional data.
+- **Security:** no secrets in the repo; masked logs; fictional data; JWT authentication in `PaymentsProxy`.
 - **Quality:** unit tests, integration tests and evals run in CI. Evals that call a model run on demand; CI uses a recorded/mocked mode.
 - **Provider abstraction:** `CatalogSearch` talks to the model through `IChatModel`, so the provider (Anthropic API or Amazon Bedrock) can be swapped by configuration.
 
