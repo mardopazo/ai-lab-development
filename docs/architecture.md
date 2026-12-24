@@ -28,10 +28,9 @@ A fake SOAP service for payment requests (SoapCore, `XmlSerializer`), listening 
 ### PaymentsProxy
 Wraps the SOAP service behind a clean REST API on `http://localhost:5200`. It creates, reads and cancels payments, and turns numeric codes and connection failures into HTTP errors with a stable `code`. Creating is idempotent through an `Idempotency-Key` header, kept in memory. The proxy has its own copy of the SOAP contract and does not reference the `LegacySoapSim` project.
 
-Planned:
-- Apply business rules (amount limits, duplicate detection, expiry).
-- Log every request and response, with sensitive fields masked.
-- Verify payment status on demand and through a background check.
+- Business rules: a configurable largest amount per currency, and no second payment with the same customer, amount and currency while the first is pending.
+- Every request and response is logged, with the customer reference masked and free text left out.
+- Planned: a background check of pending payments.
 
 ### CatalogSearch
 Web application on `http://localhost:5300`. It serves a chat page and exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog`. There are two implementations, chosen by the `Catalog:Provider` setting: in memory from `data/catalog.json` (default), or a SQLite database created from that file.

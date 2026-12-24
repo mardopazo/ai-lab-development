@@ -18,7 +18,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 - [x] Eval dataset (20 queries) and graded results in `evals/README.md`
 
 ## Milestone 3: Payments proxy and MCP
-- [~] `PaymentsProxy`: REST over SOAP (done), business rules, masked logging, background check
+- [~] `PaymentsProxy`: REST over SOAP, business rules and masked logging (done), background check
 - [ ] `McpServer` exposing proxy and catalog tools
 - [ ] Integration tests across components
 - [ ] Short demo recording
