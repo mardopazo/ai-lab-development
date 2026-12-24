@@ -11,4 +11,6 @@
 | `waterproof` | `true` or `false` |
 | `stock` | Units per size. Products without sizes use `one-size` |
 
+This file is the source of the data. The optional SQLite database of `CatalogSearch` is created from it.
+
 Every product, price, size and stock level is invented. See [docs/data-policy.md](../docs/data-policy.md).
