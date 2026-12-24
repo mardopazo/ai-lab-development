@@ -31,7 +31,7 @@ Wraps the SOAP service behind a clean REST API on `http://localhost:5200`. It cr
 - Callers authenticate with a JWT, which the proxy validates but does not issue. Scopes separate reading from writing, and each client only reaches the payments it created.
 - Business rules: a configurable largest amount per currency, and no second payment from the same client with the same customer, amount and currency while the first is pending.
 - Every request and response is logged, with the customer reference masked and free text left out.
-- Planned: a background check of pending payments.
+- A background service asks the SOAP service about the pending payments and logs the ones that were paid, expired or cancelled.
 
 ### CatalogSearch
 Web application on `http://localhost:5300`. It serves a chat page and exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog`. There are two implementations, chosen by the `Catalog:Provider` setting: in memory from `data/catalog.json` (default), or a SQLite database created from that file.
