@@ -7,13 +7,14 @@ Everything here is generic and uses **fictional data**. The goal is to show reus
 | Component | What it demonstrates |
 |---|---|
 | `src/LegacySoapSim` | A fake SOAP payment service, the kind of legacy endpoint you have to integrate with |
-| `src/PaymentsProxy` | A REST proxy over the SOAP service: business rules, request/response logging, payment verification |
-| `src/CatalogSearch` | Natural-language product search with the Claude API: tool use, prompt caching, measured with evals |
-| `src/McpServer` | An MCP server that exposes the proxy and the catalog as tools an AI assistant can call |
-| `.claude/skills` | Reusable Claude Code skills: .NET refactoring, test generation, documentation |
-| `evals/` | A dataset of queries and graded results, so quality is measured and not guessed |
+| `src/PaymentsProxy` | A REST API over the SOAP service: JWT authentication, idempotent creation, business rules, masked logs and a background check of pending payments |
+| `src/CatalogSearch` | A chat page that finds products from questions in English or Spanish, with the Claude API or a simulated model: tool use, prompt caching, results checked by code |
+| `src/McpServer` | **Planned.** An MCP server that will expose the proxy and the catalog as tools an AI assistant can call |
+| `evals/` | A dataset of 20 queries, a grader and the results, so quality is measured and not guessed |
+| `tests/` | Unit and end-to-end tests. None of them calls a real model |
+| `.claude/` | Claude Code skills (.NET refactoring, tests, documentation, pull requests) and a subagent that looks for real data before publishing |
 
-> **Status:** work in progress. See [docs/roadmap.md](docs/roadmap.md).
+> **Status:** the payment services and the catalog chat work. The MCP server and Amazon Bedrock are next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Architecture
 
@@ -21,12 +22,16 @@ See [docs/architecture.md](docs/architecture.md).
 
 ```mermaid
 flowchart LR
-    U[User / AI assistant] --> MCP[McpServer]
-    MCP --> CS[CatalogSearch]
-    MCP --> PP[PaymentsProxy]
+    B[Browser] --> CS[CatalogSearch]
+    H[HTTP client] --> PP[PaymentsProxy]
+    A[AI assistant] -.-> MCP[McpServer, planned]
+    MCP -.-> CS
+    MCP -.-> PP
     PP --> SOAP[LegacySoapSim]
     CS --> LLM[(Claude API)]
 ```
+
+Dotted lines are not built yet.
 
 ## Quick start
 
@@ -37,7 +42,9 @@ dotnet build
 dotnet test
 ```
 
-No key is needed: the catalog chat starts with a simulated model. To use Claude, copy `.env.example` to `.env`, fill it in and see [src/CatalogSearch](src/CatalogSearch/README.md). Never commit `.env`.
+`scripts/bootstrap` generates the solution from zero. A clone already has it, so you do not need to run it.
+
+No key is needed: the catalog chat starts with a simulated model. To use Claude, which bills every question, copy `.env.example` to `.env` and follow [src/CatalogSearch](src/CatalogSearch/README.md#models). Never commit `.env`.
 
 ### Visual Studio
 
@@ -66,8 +73,8 @@ dotnet run --project src/CatalogSearch    # http://localhost:5300
 ## Data and security
 
 - All data in this repo is fictional. See [docs/data-policy.md](docs/data-policy.md).
-- No secrets are stored in the repository. Use environment variables.
-- CI runs a secret scan on every push.
+- No secrets are stored in the repository. They go in environment variables, or in `.env` for `CatalogSearch`. Git ignores that file.
+- CI runs a secret scan on every pull request and on every push to `main`.
 
 ## License
 

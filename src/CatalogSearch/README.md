@@ -59,7 +59,7 @@ Open `http://localhost:5300` for a messaging-style chat. Below it, each question
 - The model answers with a text and product IDs. An ID that no tool returned in that chat is dropped, and the table is filled from the catalog, so it cannot show an invented product. The text itself is not checked.
 - The model also states the kind of its answer. If it presents products or says that nothing matches without a search or product behind it, the answer is not shown and the model is asked to search. If it does it again, the customer sees an error.
 - An invalid tool call goes back to the model as an error it can correct. After 6 rounds without an answer, the question fails.
-- Chats are kept in server memory for 30 idle minutes, with up to 20 questions each.
+- Chats are kept in server memory for 30 idle minutes, with up to 20 questions of 500 characters each.
 
 ### Models
 
@@ -85,7 +85,7 @@ ANTHROPIC_API_KEY=your key
 
 ## Settings in `.env`
 
-Copy `.env.example` to `.env` in the repository root. The app reads it at startup, and git ignores it.
+Copy `.env.example` to `.env` in the repository root. This app and the evals read it at startup, and git ignores it.
 
 - Real environment variables win over `.env`, and `.env` wins over `appsettings.json`.
 - Any setting works, with `__` between levels: `Catalog__Provider=Sqlite`.

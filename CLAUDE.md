@@ -28,9 +28,9 @@ Guidance for Claude Code when working in this repository.
 ## Commands
 
 ```bash
-./scripts/bootstrap.sh     # or bootstrap.ps1 on Windows: creates solution and projects
 dotnet build
 dotnet test
+./scripts/bootstrap.sh     # or bootstrap.ps1 on Windows: only to generate the solution from zero
 ```
 
 ## Conventions

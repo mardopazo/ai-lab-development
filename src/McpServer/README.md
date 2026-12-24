@@ -1,6 +1,6 @@
 # McpServer
 
-A Model Context Protocol server that exposes this lab's capabilities as tools any MCP-compatible assistant can call.
+**Not implemented yet:** the project only has the initial template. It will be a Model Context Protocol server that exposes this lab's capabilities as tools any MCP-compatible assistant can call.
 
 ## Planned tools
 
@@ -10,5 +10,8 @@ A Model Context Protocol server that exposes this lab's capabilities as tools an
 | `create_payment_request` | PaymentsProxy | Create a payment request |
 | `get_payment_status` | PaymentsProxy | Check the status of a request |
 
+`PaymentsProxy` needs a JWT, so this server will need its own token to call it.
+
 ## Status
-Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 3.
+
+Planned. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 3.
