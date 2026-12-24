@@ -15,7 +15,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 - [x] Web page: messaging-style chat with a results table per query
 - [x] Tool use: `search_products`, `check_stock`, filters
 - [ ] Prompt caching
-- [~] Eval dataset (4 of about 20 queries) and graded results in the README
+- [x] Eval dataset (20 queries) and graded results in `evals/README.md`
 
 ## Milestone 3: Payments proxy and MCP
 - [ ] `PaymentsProxy`: REST over SOAP, business rules, masked logging

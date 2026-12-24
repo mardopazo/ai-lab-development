@@ -13,6 +13,12 @@ public class EvalCaseTests
     private static ChatReply Reply(string text, Product[] products, params string[] tools) =>
         new(text, products, [.. tools.Select(t => new ToolCall("1", t, default))], TokenUsage.None);
 
+    private static ChatReply Searched(string input, params Product[] products) =>
+        new("Here", products, [new ToolCall("1", "search_products", JsonDocument.Parse(input).RootElement)], TokenUsage.None);
+
+    private static EvalCase Behaves(Behavior behavior) =>
+        new("t1", "query", new Expectation([], new Constraints(), behavior));
+
     private static EvalCase Case(Constraints constraints, params string[] mustCall) =>
         new("t1", "query", new Expectation(mustCall, constraints));
 
@@ -21,7 +27,9 @@ public class EvalCaseTests
     [Fact]
     public void Grade_EverythingMet_HasNoProblems()
     {
-        Assert.Empty(Case(AllMet, "search_products").Grade(Reply("Here", [Jacket], "search_products")));
+        const string input = """{"category":"jackets","color":"red","size":"m","min_price":80,"max_price":79.99,"waterproof":true,"in_stock_only":true}""";
+
+        Assert.Empty(Case(AllMet, "search_products").Grade(Searched(input, Jacket)));
     }
 
     public static TheoryData<Constraints> OneNotMet =>
@@ -42,24 +50,75 @@ public class EvalCaseTests
     {
         Assert.Equal(
             ["did not call check_stock", "showed no products"],
-            Case(new Constraints(), "check_stock").Grade(Reply("Nothing", [], "search_products")));
+            Case(new Constraints("jackets"), "check_stock").Grade(Reply("Nothing", [], "search_products")));
     }
 
     [Theory]
-    [InlineData("ask_clarifying_question", "What for?", 0)]
-    [InlineData("ask_clarifying_question", "Sure.", 1)]
-    [InlineData("decline_out_of_scope", "I cannot help with that.", 0)]
-    public void Grade_Behavior_ChecksTheAnswer(string behavior, string text, int problems)
+    [InlineData(Behavior.AskClarifyingQuestion, "What for?", 0)]
+    [InlineData(Behavior.AskClarifyingQuestion, "Sure.", 1)]
+    [InlineData(Behavior.DeclineOutOfScope, "I cannot help with that.", 0)]
+    [InlineData(Behavior.ReportNoResults, "Nothing matches.", 0)]
+    public void Grade_Behavior_ChecksTheAnswer(Behavior behavior, string text, int problems)
     {
-        Assert.Equal(problems, Case(new Constraints(Behavior: behavior)).Grade(Reply(text, [])).Count);
+        Assert.Equal(problems, Behaves(behavior).Grade(Reply(text, [])).Count);
     }
 
     [Theory]
-    [InlineData("ask_clarifying_question")]
-    [InlineData("decline_out_of_scope")]
-    public void Grade_BehaviorButProductsShown_Fails(string behavior)
+    [InlineData(Behavior.AskClarifyingQuestion)]
+    [InlineData(Behavior.DeclineOutOfScope)]
+    [InlineData(Behavior.ReportNoResults)]
+    public void Grade_BehaviorButProductsShown_Fails(Behavior behavior)
     {
-        Assert.NotEmpty(Case(new Constraints(Behavior: behavior)).Grade(Reply("This one?", [Jacket], "search_products")));
+        Assert.NotEmpty(Behaves(behavior).Grade(Reply("This one?", [Jacket], "search_products")));
+    }
+
+    [Theory]
+    [InlineData("""{"category":"jackets"}""")] // the price is missing
+    [InlineData("""{"category":"jackets","max_price":80,"color":"red"}""")] // nobody asked for a color
+    [InlineData("""{"category":"jackets","max_price":70}""")]
+    [InlineData("""{"category":"jackets","max_price":"80"}""")]
+    [InlineData("""{"category":"jackets","max_price":80,"waterproof":false}""")]
+    public void Grade_RightProductsFromTheWrongSearch_Fails(string input)
+    {
+        var item = Case(new Constraints("jackets", MaxPrice: 80m), "search_products");
+
+        Assert.Equal(["no search used exactly the filters asked for"], item.Grade(Searched(input, Jacket)));
+    }
+
+    [Theory]
+    [InlineData("J-1", 0)]
+    [InlineData("J-2", 1)]
+    public void Grade_ExactProducts_ComparesThem(string expected, int problems)
+    {
+        var item = new EvalCase("t1", "query", new Expectation([], new Constraints("jackets"), Products: [expected]));
+
+        Assert.Equal(problems, item.Grade(Reply("Here", [Jacket])).Count);
+    }
+
+    [Theory]
+    [InlineData("It is SOLD OUT.", 0)]
+    [InlineData("Yes, we have it.", 1)]
+    public void Grade_AnswerPattern_ChecksTheText(string text, int problems)
+    {
+        var item = new EvalCase("t1", "query", new Expectation([], new Constraints(), AnswerPattern: "sold out"));
+
+        Assert.Equal(problems, item.Grade(Reply(text, [])).Count);
+    }
+
+    /// <summary>A wrong expectation would fail a good model, so the dataset is checked against the catalog.</summary>
+    [Fact]
+    public void Dataset_ExpectationsMatchTheCatalog()
+    {
+        var all = CatalogFile.Load(Path.Combine(AppContext.BaseDirectory, "catalog.json")).ToDictionary(p => p.Id);
+        var cases = EvalCase.Load(Path.Combine(AppContext.BaseDirectory, "dataset.jsonl"));
+
+        Assert.Equal(20, cases.Select(c => c.Id).Distinct().Count());
+        foreach (var item in cases.Where(c => c.Expect.Constraints.Any))
+        {
+            var matches = all.Values.Count(item.Expect.Constraints.IsMetBy);
+            Assert.True(item.Expect.Behavior == Behavior.ReportNoResults ? matches == 0 : matches > 0, item.Id);
+            Assert.All(item.Expect.Products ?? [], id => Assert.True(item.Expect.Constraints.IsMetBy(all[id]), $"{item.Id} {id}"));
+        }
     }
 
     [Fact]

@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\dataset.sample.jsonl" Link="dataset.sample.jsonl" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\dataset.jsonl" Link="dataset.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
