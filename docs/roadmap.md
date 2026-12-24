@@ -10,6 +10,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 
 ## Milestone 2: AI catalog search
 - [x] Fictional catalog dataset (200 products) with filtered search and stock check
+- [x] Catalog storage chosen by configuration: JSON in memory or SQLite
 - [ ] First end-to-end natural-language query
 - [ ] Web page: messaging-style chat with a results table per query
 - [ ] Tool use: `search_products`, `check_stock`, filters

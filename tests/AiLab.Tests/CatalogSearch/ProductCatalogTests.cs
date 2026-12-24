@@ -2,15 +2,20 @@ using CatalogSearch.Catalog;
 
 namespace AiLab.Tests.CatalogSearch;
 
-public class ProductCatalogTests
+/// <summary>The behavior every catalog must have. Each provider runs all of these tests.</summary>
+public abstract class ProductCatalogTests
 {
-    private readonly ProductCatalog _sut = new(
+    private static readonly Product[] Products =
     [
         New("JKT-A", "Rain Jacket", "jackets", "blue", 80.00m, waterproof: true, ("S", 0), ("M", 5)),
         New("JKT-B", "Wind Shell", "jackets", "red", 80.01m, waterproof: true, ("M", 3)),
         New("JKT-C", "City Parka", "jackets", "blue", 60.00m, waterproof: false, ("M", 0), ("L", 2)),
         New("RUN-A", "Racing Shoe", "running-shoes", "blue", 60.00m, waterproof: false, ("42", 1)),
-    ]);
+    ];
+
+    private readonly IProductCatalog _sut;
+
+    protected ProductCatalogTests(Func<IReadOnlyList<Product>, IProductCatalog> create) => _sut = create(Products);
 
     private static Product New(
         string id, string name, string category, string color, decimal price, bool waterproof,
@@ -43,6 +48,34 @@ public class ProductCatalogTests
     public void Search_PriceRange_IncludesBothEnds()
     {
         Assert.Equal(["JKT-C", "RUN-A", "JKT-A"], SearchIds(new SearchCriteria { MinPrice = 60m, MaxPrice = 80m }));
+    }
+
+    [Fact]
+    public void Search_PriceLimitsWithFractionsOfACent_AreNotRounded()
+    {
+        Assert.Equal(["JKT-A"], SearchIds(new SearchCriteria { MinPrice = 79.999m, MaxPrice = 80.009m }));
+    }
+
+    [Fact]
+    public void Search_HugePriceLimit_DoesNotOverflow()
+    {
+        Assert.Equal(4, _sut.Search(new SearchCriteria { MaxPrice = decimal.MaxValue }).TotalMatches);
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("' OR 1=1 --")]
+    public void Search_TextWithSqlSyntax_IsTreatedAsPlainText(string text)
+    {
+        Assert.Empty(SearchIds(new SearchCriteria { Text = text }));
+    }
+
+    [Fact]
+    public void Search_ReturnsCompleteProducts()
+    {
+        var product = Assert.Single(_sut.Search(new SearchCriteria { Text = "parka" }).Products);
+
+        Assert.Equivalent(Products[2], product, strict: true);
     }
 
     [Fact]
@@ -143,3 +176,5 @@ public class ProductCatalogTests
         Assert.Equal(quantity, check.Quantity);
     }
 }
+
+public class InMemoryProductCatalogTests() : ProductCatalogTests(products => new InMemoryProductCatalog(products));

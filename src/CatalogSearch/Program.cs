@@ -2,12 +2,11 @@ using CatalogSearch.Catalog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSingleton<IProductCatalog>(
-    _ => ProductCatalog.FromJsonFile(Path.Combine(AppContext.BaseDirectory, "catalog.json")));
+builder.Services.AddProductCatalog();
 
 var app = builder.Build();
 
-// Load the catalog now, so a missing or broken file stops the startup and not the first request.
+// Load the catalog now, so a missing file or a wrong setting stops the startup and not the first request.
 app.Services.GetRequiredService<IProductCatalog>();
 
 app.MapGet("/", () => "CatalogSearch. Try /api/products?category=jackets&maxPrice=80");
