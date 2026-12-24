@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using PaymentsProxy;
 using PaymentsProxy.Legacy;
 using PaymentsProxy.Payments;
+using PaymentsProxy.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,12 +23,13 @@ builder.Services.AddOptions<PaymentsProxyOptions>()
 
 // In Development, ASP.NET Core throws on a malformed body. Always answer a plain 400 instead.
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
-builder.Services.AddProblemDetails();
+builder.Services.AddCallerAuthentication();
 builder.Services.AddExceptionHandler<PaymentExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ILegacyPaymentClient, LegacyPaymentClient>();
 builder.Services.AddSingleton<IdempotencyStore>();
 builder.Services.AddSingleton<DuplicateGuard>();
+builder.Services.AddSingleton<PaymentOwners>();
 builder.Services.AddSingleton<PaymentsService>();
 
 var app = builder.Build();
@@ -35,6 +37,8 @@ var app = builder.Build();
 app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapPaymentEndpoints();
 
 app.Run();

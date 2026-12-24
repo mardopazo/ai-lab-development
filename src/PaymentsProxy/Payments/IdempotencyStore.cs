@@ -8,25 +8,26 @@ namespace PaymentsProxy.Payments;
 /// </summary>
 public sealed class IdempotencyStore(TimeProvider timeProvider, IOptions<PaymentsProxyOptions> options)
 {
-    private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Client, string Key), Entry> _entries = [];
     private readonly Lock _gate = new();
 
     /// <summary>
-    /// Runs <paramref name="create"/> for a new key. For a known one returns the first result, waiting for it if needed.
+    /// Each client has its own keys. Runs <paramref name="create"/> for a new key. For a known one returns the first result, waiting for it if needed.
     /// A failure is not remembered, so the same key can be tried again.
     /// </summary>
     /// <exception cref="PaymentException">The key was used with other data.</exception>
     public async Task<(Payment Payment, bool Replayed)> RunAsync(
-        string key, CreatePaymentRequest request, Func<Task<Payment>> create)
+        string client, string key, CreatePaymentRequest request, Func<Task<Payment>> create)
     {
+        var id = (client, key);
         Entry? existing;
         var mine = new Entry(request, timeProvider.GetUtcNow() + options.Value.IdempotencyRetention);
         lock (_gate)
         {
             RemoveExpired();
-            if (!_entries.TryGetValue(key, out existing))
+            if (!_entries.TryGetValue(id, out existing))
             {
-                _entries.Add(key, mine);
+                _entries.Add(id, mine);
             }
         }
 
@@ -48,7 +49,7 @@ public sealed class IdempotencyStore(TimeProvider timeProvider, IOptions<Payment
         {
             lock (_gate)
             {
-                _entries.Remove(key);
+                _entries.Remove(id);
             }
 
             mine.Result.SetException(ex);

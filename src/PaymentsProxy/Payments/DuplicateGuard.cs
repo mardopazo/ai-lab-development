@@ -1,7 +1,7 @@
 namespace PaymentsProxy.Payments;
 
 /// <summary>
-/// Finds payments created twice by mistake: same customer, amount and currency under another idempotency key.
+/// Finds payments a client created twice by mistake: same customer, amount and currency under another idempotency key.
 /// It only knows the payments this proxy created since it started.
 /// </summary>
 public sealed class DuplicateGuard(TimeProvider timeProvider)
@@ -9,7 +9,7 @@ public sealed class DuplicateGuard(TimeProvider timeProvider)
     private readonly Dictionary<Fingerprint, Entry> _entries = [];
     private readonly Lock _gate = new();
 
-    public readonly record struct Fingerprint(string CustomerRef, decimal Amount, string Currency);
+    public readonly record struct Fingerprint(string Client, string CustomerRef, decimal Amount, string Currency);
 
     /// <summary>
     /// Runs <paramref name="create"/> unless an equal payment is still pending. Equal requests go one at a time,

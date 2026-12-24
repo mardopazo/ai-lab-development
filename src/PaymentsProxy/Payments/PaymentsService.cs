@@ -9,12 +9,13 @@ public sealed class PaymentsService(
     ILegacyPaymentClient legacy,
     IdempotencyStore idempotency,
     DuplicateGuard duplicates,
+    PaymentOwners owners,
     IOptions<PaymentsProxyOptions> options,
     ILogger<PaymentsService> logger)
 {
     public const int MaxKeyLength = 200;
 
-    public Task<(Payment Payment, bool Replayed)> CreateAsync(string? idempotencyKey, CreatePaymentRequest request)
+    public Task<(Payment Payment, bool Replayed)> CreateAsync(string client, string? idempotencyKey, CreatePaymentRequest request)
     {
         logger.LogCreate(request);
         if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > MaxKeyLength)
@@ -28,20 +29,20 @@ public sealed class PaymentsService(
         }
 
         // The key goes first: repeating a request is not a duplicate.
-        return idempotency.RunAsync(idempotencyKey, request, () =>
+        return idempotency.RunAsync(client, idempotencyKey, request, () =>
         {
             var currency = request.Currency ?? string.Empty;
             ThrowIfOverLimit(amount, currency);
             return duplicates.RunAsync(
-                new DuplicateGuard.Fingerprint(request.CustomerRef ?? string.Empty, amount, currency),
-                code => IsPendingAsync(code, amount, currency),
-                () => CreateAsync(request, amount, currency));
+                new DuplicateGuard.Fingerprint(client, request.CustomerRef ?? string.Empty, amount, currency),
+                code => IsPendingAsync(client, code, amount, currency),
+                () => CreateAsync(client, request, amount, currency));
         });
     }
 
-    public async Task<Payment> GetAsync(string code)
+    public async Task<Payment> GetAsync(string client, string code)
     {
-        ThrowIfNotACode(code);
+        ThrowIfNotOwner(client, code);
         var result = await GetStatusWithRetryAsync(code);
         ThrowIfRejected(result);
         return result is { Status: { } status, Amount: { } amount, Currency: { } currency }
@@ -49,9 +50,9 @@ public sealed class PaymentsService(
             : throw Incomplete();
     }
 
-    public async Task<CancelledPayment> CancelAsync(string code)
+    public async Task<CancelledPayment> CancelAsync(string client, string code)
     {
-        ThrowIfNotACode(code);
+        ThrowIfNotOwner(client, code);
 
         // Not retried: if the first call did cancel, the second one would say that it cannot be cancelled.
         var result = await legacy.CancelAsync(code);
@@ -59,7 +60,7 @@ public sealed class PaymentsService(
         return new CancelledPayment(code, result.Status ?? throw Incomplete());
     }
 
-    private async Task<Payment> CreateAsync(CreatePaymentRequest request, decimal amount, string currency)
+    private async Task<Payment> CreateAsync(string client, CreatePaymentRequest request, decimal amount, string currency)
     {
         LegacyCreateResult result;
         try
@@ -74,9 +75,13 @@ public sealed class PaymentsService(
         }
 
         ThrowIfRejected(result);
-        return result is { OrderCode: { Length: > 0 } code, Status: { } status }
-            ? new Payment(code, status, amount, currency, result.ExpiresAt)
-            : throw Incomplete();
+        if (result is not { OrderCode: { Length: > 0 } code, Status: { } status })
+        {
+            throw Incomplete();
+        }
+
+        owners.Set(code, client);
+        return new Payment(code, status, amount, currency, result.ExpiresAt);
     }
 
     private void ThrowIfOverLimit(decimal amount, string currency)
@@ -90,8 +95,13 @@ public sealed class PaymentsService(
         }
     }
 
-    private async Task<bool> IsPendingAsync(string code, decimal amount, string currency)
+    private async Task<bool> IsPendingAsync(string client, string code, decimal amount, string currency)
     {
+        if (!owners.IsOwner(code, client))
+        {
+            return false; // The legacy service restarted and gave the code to another client.
+        }
+
         var result = await GetStatusWithRetryAsync(code);
         if (result.ResultCode == "02")
         {
@@ -118,10 +128,11 @@ public sealed class PaymentsService(
         }
     }
 
-    // Other texts never reach the legacy service, which writes the code it gets in its log.
-    private static void ThrowIfNotACode(string code)
+    // The answer is the same as for a code that does not exist, so nobody can find out which ones do.
+    // Texts that are not codes stop here too: the legacy service writes what it gets in its log.
+    private void ThrowIfNotOwner(string client, string code)
     {
-        if (!Payment.IsCode(code))
+        if (!Payment.IsCode(code) || !owners.IsOwner(code, client))
         {
             throw NotFound();
         }

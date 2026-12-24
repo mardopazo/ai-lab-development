@@ -1,8 +1,14 @@
 @host = http://localhost:5200
 @legacy = http://localhost:5100
+# Create one as the README says and set it in the PAYMENTS_TOKEN environment variable before opening the editor.
+@token = {{$processEnv PAYMENTS_TOKEN}}
+
+### Without a token (401)
+GET {{host}}/payments/PR00000001
 
 ### Create (201). Send it again: 200 with the same payment
 POST {{host}}/payments
+Authorization: Bearer {{token}}
 Idempotency-Key: demo-1
 Content-Type: application/json
 
@@ -10,6 +16,7 @@ Content-Type: application/json
 
 ### Same key with another amount (422)
 POST {{host}}/payments
+Authorization: Bearer {{token}}
 Idempotency-Key: demo-1
 Content-Type: application/json
 
@@ -17,6 +24,7 @@ Content-Type: application/json
 
 ### Invalid amount (400)
 POST {{host}}/payments
+Authorization: Bearer {{token}}
 Idempotency-Key: demo-2
 Content-Type: application/json
 
@@ -24,6 +32,7 @@ Content-Type: application/json
 
 ### Same data with another key (409 while the first one is pending)
 POST {{host}}/payments
+Authorization: Bearer {{token}}
 Idempotency-Key: demo-3
 Content-Type: application/json
 
@@ -31,6 +40,7 @@ Content-Type: application/json
 
 ### Over the limit (422)
 POST {{host}}/payments
+Authorization: Bearer {{token}}
 Idempotency-Key: demo-4
 Content-Type: application/json
 
@@ -38,12 +48,15 @@ Content-Type: application/json
 
 ### Status
 GET {{host}}/payments/PR00000001
+Authorization: Bearer {{token}}
 
 ### Mark as paid, on the SOAP service
 POST {{legacy}}/admin/pay/PR00000001
 
 ### Cancel (409 if it is paid)
 DELETE {{host}}/payments/PR00000001
+Authorization: Bearer {{token}}
 
 ### Unknown code (404)
 GET {{host}}/payments/PR99999999
+Authorization: Bearer {{token}}
