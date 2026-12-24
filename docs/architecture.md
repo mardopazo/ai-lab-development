@@ -33,7 +33,9 @@ Wraps the SOAP service behind a clean REST API. Responsibilities:
 - Verify payment status on demand and through a background check.
 
 ### CatalogSearch
-Natural-language search over a fictional product catalog. The model calls tools (`search_products`, `check_stock`, filters) instead of guessing. Uses prompt caching for the static catalog schema and instructions. Quality is measured by the eval suite.
+Web application on `http://localhost:5300`. Today it exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog` (in memory, loaded from `data/catalog.json`).
+
+Planned: natural-language search from a web page with a messaging-style chat and a table with the results of each query. The model calls tools (`search_products`, `check_stock`, filters) instead of guessing. Uses prompt caching for the static catalog schema and instructions. Quality is measured by the eval suite.
 
 ### McpServer
 Exposes selected capabilities of the proxy and the catalog as MCP tools and resources so any MCP-compatible assistant can use them.

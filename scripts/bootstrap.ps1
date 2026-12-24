@@ -26,7 +26,7 @@ if (-not (Test-Path $sln)) { throw "Expected $sln was not created." }
 # Components (the folders already exist with a README; -o keeps them)
 Invoke-Dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
 Invoke-Dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
-Invoke-Dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
+Invoke-Dotnet new web     -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
 Invoke-Dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
 Invoke-Dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
 

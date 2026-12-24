@@ -18,4 +18,4 @@ A REST API in front of `LegacySoapSim`. Clients talk JSON; the proxy talks SOAP.
 | `DELETE` | `/payments/{code}` | Cancel a pending request |
 
 ## Status
-Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 4.
+Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 3.
