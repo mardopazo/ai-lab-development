@@ -90,6 +90,16 @@ Reading is retried once. Cancelling is not: if the first call did cancel, the se
 
 The proxy only knows the payments it created since it started, so a restart also forgets the duplicates.
 
+## Background check
+
+The SOAP service cannot notify anybody, so every 30 seconds the proxy asks it about the pending payments it created. When one is paid, expired or cancelled, it logs the change and stops checking that payment:
+
+```
+Payment PR00000001 is now PAID
+```
+
+If the SOAP service is down, it logs a warning and tries again in the next round. Payments cancelled through the proxy are not checked. The list is kept in memory, so a restart forgets it.
+
 ## Logs
 
 Every request and response is logged with its status, time, client, payment code and error code. The trace ID in brackets is part of the `traceId` of the error responses.
@@ -103,6 +113,7 @@ The customer reference is masked (`****01`). The token, the description and the 
 | `PaymentsProxy:LegacySoapUrl` | `LEGACY_SOAP_URL` | `http://localhost:5100/soap` |
 | `PaymentsProxy:LegacyTimeout` | `PaymentsProxy__LegacyTimeout` | `00:00:10` |
 | `PaymentsProxy:IdempotencyRetention` | `PaymentsProxy__IdempotencyRetention` | `1.00:00:00` (24 hours) |
+| `PaymentsProxy:PendingCheckInterval` | `PaymentsProxy__PendingCheckInterval` | `00:00:30` |
 | `PaymentsProxy:MaxAmounts:ARS` (or another currency) | `PaymentsProxy__MaxAmounts__ARS` | See [Business rules](#business-rules) |
 
 An invalid or unknown value in the `PaymentsProxy` section stops the startup.
@@ -113,10 +124,6 @@ These are real environment variables: this project does not read `.env`.
 
 It uses `System.ServiceModel.Http` with its own copy of the contract and no reference to the `LegacySoapSim` project, as with a system of someone else.
 
-## Planned
-
-- Background check of pending payments.
-
 ## Status
 
-Milestone 3 in progress. See [docs/roadmap.md](../../docs/roadmap.md).
+Complete. See [docs/roadmap.md](../../docs/roadmap.md).

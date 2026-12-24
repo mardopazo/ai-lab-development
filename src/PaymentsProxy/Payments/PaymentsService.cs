@@ -10,6 +10,7 @@ public sealed class PaymentsService(
     IdempotencyStore idempotency,
     DuplicateGuard duplicates,
     PaymentOwners owners,
+    PendingPayments pending,
     IOptions<PaymentsProxyOptions> options,
     ILogger<PaymentsService> logger)
 {
@@ -57,6 +58,7 @@ public sealed class PaymentsService(
         // Not retried: if the first call did cancel, the second one would say that it cannot be cancelled.
         var result = await legacy.CancelAsync(code);
         ThrowIfRejected(result);
+        pending.Remove(code);
         return new CancelledPayment(code, result.Status ?? throw Incomplete());
     }
 
@@ -75,12 +77,14 @@ public sealed class PaymentsService(
         }
 
         ThrowIfRejected(result);
-        if (result is not { OrderCode: { Length: > 0 } code, Status: { } status })
+        // A code with another format could not be read later, and it is written in the log.
+        if (result is not { OrderCode: { } code, Status: { } status } || !Payment.IsCode(code))
         {
             throw Incomplete();
         }
 
         owners.Set(code, client);
+        pending.Add(code);
         return new Payment(code, status, amount, currency, result.ExpiresAt);
     }
 

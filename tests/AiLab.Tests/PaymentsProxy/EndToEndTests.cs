@@ -1,6 +1,10 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using PaymentsProxy;
+using PaymentsProxy.Payments;
 
 namespace AiLab.Tests.PaymentsProxy;
 
@@ -15,13 +19,17 @@ public sealed class EndToEndTests : IDisposable
 
     private readonly HttpClient _admin;
     private readonly HttpClient _client;
+    private readonly WebApplicationFactory<AssemblyMarker> _proxy;
+    private readonly LogCapture _log = new();
 
     public EndToEndTests()
     {
         _soap.UseKestrel(0);
         _soap.StartServer();
         _admin = _soap.CreateClient();
-        _client = PaymentsApi.Create(new Uri(_admin.BaseAddress!, "/soap").ToString()).CreateClient();
+        _proxy = PaymentsApi.Create(new Uri(_admin.BaseAddress!, "/soap").ToString())
+            .WithWebHostBuilder(b => b.ConfigureLogging(l => l.AddProvider(_log)));
+        _client = _proxy.CreateClient();
     }
 
     public void Dispose() => _soap.Dispose();
@@ -43,6 +51,17 @@ public sealed class EndToEndTests : IDisposable
 
         Assert.Equal("PAID", await (await _client.GetAsync(url)).TextAsync("status"));
         Assert.Equal(HttpStatusCode.Conflict, (await _client.DeleteAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task PaymentPaidOutsideTheProxy_IsNoticedByTheCheck()
+    {
+        await _client.PostPaymentAsync(PaymentsApi.Order);
+        (await _admin.PostAsync("/admin/pay/PR00000001", null)).EnsureSuccessStatusCode();
+
+        await _proxy.Services.GetRequiredService<PendingPaymentMonitor>().CheckAsync();
+
+        Assert.Contains("Payment PR00000001 is now PAID", _log.Lines);
     }
 
     [Fact]

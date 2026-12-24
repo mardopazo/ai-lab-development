@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using PaymentsProxy;
 using PaymentsProxy.Legacy;
 
@@ -23,11 +25,15 @@ internal static class PaymentsApi
             .UseSetting("LEGACY_SOAP_URL", soapUrl)
             .UseSetting("PaymentsProxy:LegacyTimeout", timeout));
 
-    public static WebApplicationFactory<AssemblyMarker> Create(ILegacyPaymentClient legacy, TimeProvider? time = null) =>
+    public static WebApplicationFactory<AssemblyMarker> Create(ILegacyPaymentClient legacy, TimeProvider? time = null, bool withTimer = false) =>
         Create("http://unused.test/soap").WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.AddSingleton(legacy);
             services.AddSingleton(time ?? TimeProvider.System);
+            if (!withTimer)
+            {
+                services.RemoveAll<IHostedService>(); // Moving the clock would start checks that these tests do not expect.
+            }
         }));
 
     /// <summary>Its clients send a valid token unless the test changes it.</summary>
