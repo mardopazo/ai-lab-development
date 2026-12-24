@@ -5,20 +5,13 @@ namespace AiLab.Tests.CatalogSearch;
 /// <summary>Checks the committed data/catalog.json, which the evals depend on.</summary>
 public class CatalogDataTests
 {
-    private static readonly Product[] Products = Load();
-
-    private static Product[] Load()
-    {
-        var catalog = ProductCatalog.FromJsonFile(Path.Combine(AppContext.BaseDirectory, "catalog.json"));
-        // Search caps its results, so read one category at a time.
-        return [.. catalog.Categories.SelectMany(c =>
-            catalog.Search(new SearchCriteria { Category = c, Limit = SearchCriteria.MaxLimit }).Products)];
-    }
+    private static readonly IReadOnlyList<Product> Products =
+        CatalogFile.Load(Path.Combine(AppContext.BaseDirectory, "catalog.json"));
 
     [Fact]
     public void Catalog_HasTheExpectedSizeAndCategories()
     {
-        Assert.Equal(200, Products.Length);
+        Assert.Equal(200, Products.Count);
         Assert.Equal(8, Products.Select(p => p.Category).Distinct().Count());
     }
 
@@ -40,7 +33,7 @@ public class CatalogDataTests
     [Fact]
     public void Catalog_NamesAreUnique()
     {
-        Assert.Equal(Products.Length, Products.Select(p => p.Name).Distinct().Count());
+        Assert.Equal(Products.Count, Products.Select(p => p.Name).Distinct().Count());
     }
 
     [Fact]

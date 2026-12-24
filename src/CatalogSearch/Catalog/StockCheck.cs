@@ -11,4 +11,8 @@ public enum StockStatus
     UnknownSize,
 }
 
-public sealed record StockCheck(string ProductId, string Size, StockStatus Status, int Quantity);
+public sealed record StockCheck(string ProductId, string Size, StockStatus Status, int Quantity)
+{
+    public static StockCheck ForQuantity(string productId, string size, int quantity) =>
+        new(productId, size, quantity > 0 ? StockStatus.InStock : StockStatus.OutOfStock, quantity);
+}

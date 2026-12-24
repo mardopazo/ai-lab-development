@@ -27,7 +27,27 @@ Filters of `/api/products`: `text`, `category`, `color`, `size`, `minPrice`, `ma
 
 ## Data
 
-200 invented products in [`data/catalog.json`](../../data), loaded in memory at startup. The search code depends on `IProductCatalog`, so the storage can change without touching it.
+200 invented products in [`data/catalog.json`](../../data). `Catalog:Provider` in `appsettings.json` chooses where they are searched:
+
+| Provider | How it works |
+|---|---|
+| `Json` (default) | Loads the file in memory and filters with LINQ |
+| `Sqlite` | Filters with SQL on a SQLite file, created from the JSON the first time |
+
+To switch without editing the file, set an environment variable before starting:
+
+```bash
+Catalog__Provider=Sqlite dotnet run --project src/CatalogSearch
+```
+
+```powershell
+$env:Catalog__Provider = "Sqlite"; dotnet run --project src/CatalogSearch
+```
+
+- The startup log says which provider is in use. An unknown value stops the startup.
+- `Catalog:SqlitePath` is relative to the project folder, so the default is `src/CatalogSearch/data/catalog.db`. Git ignores it.
+- An existing database is not updated when `catalog.json` changes. Delete the `.db` file to create it again.
+- Both providers implement `IProductCatalog` and run the same tests, so they return the same results.
 
 ## Planned: natural-language chat
 
