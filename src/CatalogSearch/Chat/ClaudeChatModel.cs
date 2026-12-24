@@ -84,7 +84,10 @@ public sealed class ClaudeChatModel : IChatModel
         {
             Model = Name,
             MaxTokens = MaxTokens,
-            System = SystemPrompt,
+            // Two cache points: this one follows the conversation as it grows, and the one on the instructions
+            // covers the tools too and is shared by every chat. Reading from the cache costs a tenth.
+            CacheControl = new BetaCacheControlEphemeral(),
+            System = new List<BetaTextBlockParam> { new() { Text = SystemPrompt, CacheControl = new BetaCacheControlEphemeral() } },
             Tools = _tools,
             OutputConfig = new BetaOutputConfig { Effort = Effort.Medium, Format = AnswerFormat() },
             Messages = [.. messages.Select(ToParam)],

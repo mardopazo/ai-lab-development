@@ -37,7 +37,7 @@ Web application on `http://localhost:5300`. It serves a chat page and exposes a 
 
 The page has a messaging-style chat and a table with the results of each query. `ChatService` runs the tool-use loop: the model calls `search_products` and `check_stock` instead of guessing, and only products returned by a tool can be shown. An answer that claims results without a search behind it is sent back to the model. The model sits behind `IChatModel`; the `Chat:Provider` setting chooses Claude or a simulated model that needs no credentials (default). Quality is measured by the eval suite in `evals/`, which runs the same `ChatService`.
 
-Planned: prompt caching for the static catalog schema and instructions.
+Requests to Claude use prompt caching for the instructions, the tools and the conversation.
 
 ### McpServer
 Exposes selected capabilities of the proxy and the catalog as MCP tools and resources so any MCP-compatible assistant can use them.
