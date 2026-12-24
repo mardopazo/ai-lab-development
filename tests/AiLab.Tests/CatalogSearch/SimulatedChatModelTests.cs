@@ -1,4 +1,4 @@
-using System.Text.Json;
+using AiLab.Evals;
 using CatalogSearch.Catalog;
 using CatalogSearch.Chat;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,20 +53,16 @@ public class SimulatedChatModelTests
         Assert.Empty(reply.Products);
     }
 
-    /// <summary>The first checks of the eval suite. They will also grade the real model.</summary>
+    /// <summary>Runs the eval suite without cost. The real model is graded with the same code.</summary>
     [Fact]
-    public async Task SampleEvalQueries_CallTheExpectedTools()
+    public async Task SampleEvalQueries_PassTheirChecks()
     {
-        var lines = await File.ReadAllLinesAsync(Path.Combine(AppContext.BaseDirectory, "dataset.sample.jsonl"));
-        var cases = lines.Where(l => l.Length > 0).Select(l => JsonSerializer.Deserialize<JsonElement>(l)).ToList();
+        var cases = EvalCase.Load(Path.Combine(AppContext.BaseDirectory, "dataset.sample.jsonl"));
 
         Assert.NotEmpty(cases);
         foreach (var item in cases)
         {
-            var reply = await AskAsync(item.GetProperty("query").GetString()!);
-            var expected = item.GetProperty("expect").GetProperty("must_call").EnumerateArray().Select(t => t.GetString()!);
-
-            Assert.Equal(expected.Order(), reply.ToolCalls.Select(c => c.Name).Distinct().Order());
+            Assert.Empty(item.Grade(await AskAsync(item.Query)));
         }
     }
 }

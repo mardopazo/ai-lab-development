@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/AiLab.Evals/AiLab.Evals.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CatalogSearch/CatalogSearch.csproj" />
     <Project Path="src/LegacySoapSim/LegacySoapSim.csproj" />

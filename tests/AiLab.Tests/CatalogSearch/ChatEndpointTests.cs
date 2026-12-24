@@ -94,6 +94,34 @@ public class ChatEndpointTests(CatalogSearchFactory factory) : IClassFixture<Cat
         Assert.DoesNotContain("pasted-secret", error);
     }
 
+    [Fact]
+    public async Task Provider_Claude_UsesTheConfiguredModel()
+    {
+        await using var claude = factory.WithWebHostBuilder(b => b
+            .UseSetting("Chat:Provider", "Claude")
+            .UseSetting("ANTHROPIC_API_KEY", "test-key")
+            .UseSetting("CATALOG_SEARCH_MODEL", "claude-haiku-5-5"));
+
+        // Asking for the name does not call the API.
+        var json = await claude.CreateClient().GetFromJsonAsync<JsonElement>("/api/chat/model");
+
+        Assert.Equal("claude-haiku-5-5", json.GetProperty("name").GetString());
+        Assert.False(json.GetProperty("isSimulated").GetBoolean());
+    }
+
+    [Fact]
+    public void Model_NotAClaudeName_StopsTheStartupWithoutShowingTheValue()
+    {
+        using var wrong = factory.WithWebHostBuilder(b => b
+            .UseSetting("Chat:Provider", "Claude")
+            .UseSetting("CATALOG_SEARCH_MODEL", "pasted-secret"));
+
+        var error = Assert.ThrowsAny<Exception>(() => wrong.CreateClient()).ToString();
+
+        Assert.Contains("CATALOG_SEARCH_MODEL", error);
+        Assert.DoesNotContain("pasted-secret", error);
+    }
+
     [Theory]
     [InlineData("/", "text/html")]
     [InlineData("/chat.js", "text/javascript")]

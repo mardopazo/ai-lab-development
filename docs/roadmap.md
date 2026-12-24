@@ -11,11 +11,11 @@ Status legend: [ ] planned, [~] in progress, [x] done
 ## Milestone 2: AI catalog search
 - [x] Fictional catalog dataset (200 products) with filtered search and stock check
 - [x] Catalog storage chosen by configuration: JSON in memory or SQLite
-- [ ] First end-to-end natural-language query
+- [x] First end-to-end natural-language query
 - [x] Web page: messaging-style chat with a results table per query
-- [~] Tool use, with a simulated model until Claude is connected: `search_products`, `check_stock`, filters
+- [x] Tool use: `search_products`, `check_stock`, filters
 - [ ] Prompt caching
-- [ ] Eval dataset (about 20 queries) and graded results in the README
+- [~] Eval dataset (4 of about 20 queries) and graded results in the README
 
 ## Milestone 3: Payments proxy and MCP
 - [ ] `PaymentsProxy`: REST over SOAP, business rules, masked logging
@@ -25,7 +25,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 
 ## Milestone 4: Provider abstraction
 - [x] Model provider interface in `CatalogSearch`
-- [ ] Anthropic API provider
+- [x] Anthropic API provider
 - [ ] Amazon Bedrock provider
 - [ ] Same eval suite run on both providers
 

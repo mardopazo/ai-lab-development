@@ -29,11 +29,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PaymentsProxy\PaymentsProxy.csproj" />
     <ProjectReference Include="..\..\src\CatalogSearch\CatalogSearch.csproj" />
+    <ProjectReference Include="..\..\evals\AiLab.Evals\AiLab.Evals.csproj" />
     <ProjectReference Include="..\..\src\LegacySoapSim\LegacySoapSim.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="..\..\evals\dataset.sample.jsonl" Link="dataset.sample.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

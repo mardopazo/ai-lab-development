@@ -1,6 +1,6 @@
 # CatalogSearch
 
-Search over a fictional product catalog, through a chat page and an HTTP API. The chat uses a simulated model; connecting it to Claude is the next step.
+Search over a fictional product catalog, through a chat page and an HTTP API. The chat can use Claude or a simulated model that costs nothing.
 
 ## Run
 
@@ -60,7 +60,26 @@ Open `http://localhost:5300` for a messaging-style chat. Below it, each question
 - An invalid tool call goes back to the model as an error it can correct. After 6 rounds without an answer, the question fails.
 - Chats are kept in server memory for 30 idle minutes, with up to 20 questions each.
 
-**The model is simulated for now** (`Chat:Provider` = `Simulated`). It recognizes a fixed list of English and Spanish words, reads each question on its own, and needs no credentials. The Claude provider is the next step and implements the same `IChatModel` interface.
+### Models
+
+`Chat:Provider` chooses who answers. The page and the startup log show which one is in use.
+
+| Provider | How it works |
+|---|---|
+| `Simulated` (default) | Recognizes a fixed list of English and Spanish words and reads each question on its own. No AI, credentials or cost |
+| `Claude` | Calls the Claude API. Every question is billed and sent to Anthropic, along with the chat so far |
+
+To use Claude, set these in `.env`:
+
+```
+Chat__Provider=Claude
+ANTHROPIC_API_KEY=your key
+```
+
+- Without a key, the SDK uses an `ant auth login` session if there is one.
+- `CATALOG_SEARCH_MODEL` changes the model. The default is `claude-haiku-5-5`. For harder questions, `claude-opus-5-6` is more capable and costs far more; it requires 30-day data retention by Anthropic.
+- If a safety classifier declines a request, the API retries it with another Claude model, except with Haiku, which has no fallback.
+- The log has the tokens of each question, but never the question, the answer or the key.
 
 ## Settings in `.env`
 
@@ -72,9 +91,9 @@ Copy `.env.example` to `.env` in the repository root. The app reads it at startu
 
 ## Planned
 
-- Claude as the model, then Amazon Bedrock behind the same interface.
+- Amazon Bedrock as another provider.
 - Prompt caching for the static instructions and the catalog schema.
-- Quality measured with the eval suite in [`/evals`](../../evals). The unit tests already run its sample queries against the simulated model.
+- More queries in the eval suite in [`/evals`](../../evals), which measures the quality of the answers.
 
 ## Status
 
