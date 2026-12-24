@@ -15,6 +15,8 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.TryAddSingleton(TimeProvider.System);
+// One instance for the whole service: the orders live in its memory. The admin endpoint uses the class
+// directly, because marking an order as paid is not part of the SOAP contract.
 builder.Services.AddSingleton<PaymentService>();
 builder.Services.AddSingleton<IPaymentService>(sp => sp.GetRequiredService<PaymentService>());
 builder.Services.AddSoapCore();
@@ -27,10 +29,11 @@ var app = builder.Build();
 {
     soap.Path = "/soap";
     soap.EncoderOptions = [new SoapEncoderOptions()];
+    // Keeps the order of the fields and gives a WSDL like the ones of old ASMX services.
     soap.SoapSerializer = SoapSerializer.XmlSerializer;
 });
 
-// Admin endpoints are optional and disabled by default.
+// Admin endpoints are optional and disabled by default (appsettings.Development.json turns them on).
 var simOptions = app.Services.GetRequiredService<IOptions<LegacySoapSimOptions>>().Value;
 if (simOptions.EnableAdmin)
 {

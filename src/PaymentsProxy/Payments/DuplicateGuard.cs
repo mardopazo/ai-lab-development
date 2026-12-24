@@ -77,7 +77,10 @@ public sealed class DuplicateGuard(TimeProvider timeProvider)
     private sealed class Entry
     {
         public SemaphoreSlim Turn { get; } = new(1, 1);
+
+        /// <summary>Requests using this entry now. It cannot be removed while there is any.</summary>
         public int Users { get; set; }
+
         public Payment? Last { get; set; }
     }
 }

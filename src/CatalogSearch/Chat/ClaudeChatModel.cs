@@ -15,6 +15,8 @@ public sealed class ClaudeChatModel : IChatModel
     // Room for the thinking and the short answer. It is a cap, not a target.
     private const int MaxTokens = 8000;
 
+    // Any change here needs an eval run (see evals/README.md). Keep it free of data that varies, such as the
+    // date: the cache only works when the beginning of every request is identical.
     private const string SystemPrompt =
         """
         You help customers find products in the catalog of a small fictional store that sells clothing, shoes and accessories.

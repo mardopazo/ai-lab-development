@@ -32,23 +32,36 @@ flowchart LR
 
 Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download), Git.
 
-```powershell
-# Windows (PowerShell)
-./scripts/bootstrap.ps1
+```bash
+dotnet build
+dotnet test
 ```
+
+No key is needed: the catalog chat starts with a simulated model. To use Claude, copy `.env.example` to `.env`, fill it in and see [src/CatalogSearch](src/CatalogSearch/README.md). Never commit `.env`.
+
+### Visual Studio
+
+Open `AiLab.slnx`, choose a launch profile in the list next to the **Start** button and press F5:
+
+| Profile | Starts, in this order |
+|---|---|
+| All services | `LegacySoapSim`, `PaymentsProxy`, `CatalogSearch` |
+| Payments (SOAP + proxy) | `LegacySoapSim`, `PaymentsProxy` |
+| Catalog chat | `CatalogSearch` |
+
+The profiles are in `AiLab.slnLaunch`. If they are not in the list, search for "multi launch" in **Tools > Options** and turn it on (Visual Studio 2022 17.11 or later).
+
+### Command line
+
+Run each one in its own terminal, in this order:
 
 ```bash
-# macOS / Linux
-./scripts/bootstrap.sh
+dotnet run --project src/LegacySoapSim    # http://localhost:5100/soap?wsdl
+dotnet run --project src/PaymentsProxy    # http://localhost:5200/payments
+dotnet run --project src/CatalogSearch    # http://localhost:5300
 ```
 
-The script creates the solution and projects, wires the references and runs the first build.
-
-Then configure your environment:
-
-```bash
-cp .env.example .env   # add your own API key; never commit .env
-```
+`PaymentsProxy` needs a token: see [src/PaymentsProxy](src/PaymentsProxy/README.md).
 
 ## Data and security
 

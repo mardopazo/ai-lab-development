@@ -1,0 +1,47 @@
+[
+  {
+    "Name": "All services",
+    "Projects": [
+      {
+        "Path": "src\\LegacySoapSim\\LegacySoapSim.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "src\\PaymentsProxy\\PaymentsProxy.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "src\\CatalogSearch\\CatalogSearch.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      }
+    ]
+  },
+  {
+    "Name": "Payments (SOAP + proxy)",
+    "Projects": [
+      {
+        "Path": "src\\LegacySoapSim\\LegacySoapSim.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "src\\PaymentsProxy\\PaymentsProxy.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      }
+    ]
+  },
+  {
+    "Name": "Catalog chat",
+    "Projects": [
+      {
+        "Path": "src\\CatalogSearch\\CatalogSearch.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      }
+    ]
+  }
+]

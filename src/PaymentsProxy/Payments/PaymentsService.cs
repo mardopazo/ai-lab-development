@@ -29,7 +29,8 @@ public sealed class PaymentsService(
             throw BadRequest("missing_field", "customerRef, amount and currency are required.");
         }
 
-        // The key goes first: repeating a request is not a duplicate.
+        // From the outside in: a known key returns its first result, then the limit, then the duplicates,
+        // and only then the SOAP service is called. The key goes first: repeating a request is not a duplicate.
         return idempotency.RunAsync(client, idempotencyKey, request, () =>
         {
             var currency = request.Currency ?? string.Empty;

@@ -15,6 +15,8 @@ public sealed class PaymentService(
 {
     private static readonly HashSet<string> SupportedCurrencies = ["ARS", "USD", "EUR"];
 
+    // Requests arrive in parallel. Every read or change of an order holds _gate, so a payment and a
+    // cancellation that arrive together cannot both succeed.
     private readonly Dictionary<string, PaymentOrder> _orders = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
     private int _sequence;
@@ -28,7 +30,7 @@ public sealed class PaymentService(
             return new CreatePaymentResult { ResultCode = code, ResultMessage = ResultCodes.MessageFor(code) };
         }
 
-        // Whole seconds only: the legacy system never exposed sub-second timestamps.
+        // Whole seconds only, to imitate an old service.
         var now = TruncateToSeconds(timeProvider.GetUtcNow());
         PaymentOrder order;
         lock (_gate)
@@ -90,6 +92,7 @@ public sealed class PaymentService(
     {
         string code;
         PaymentStatus? status = null;
+        var knownCode = "(unknown)"; // The caller can send any text, so only codes that exist are logged.
         lock (_gate)
         {
             if (!TryGetCurrent(orderCode, out var order))
@@ -98,18 +101,20 @@ public sealed class PaymentService(
             }
             else if (order.Status != PaymentStatus.Pending)
             {
+                knownCode = order.OrderCode;
                 code = ResultCodes.NotCancellable;
                 status = order.Status;
             }
             else
             {
+                knownCode = order.OrderCode;
                 order.Status = PaymentStatus.Cancelled;
                 code = ResultCodes.Ok;
                 status = order.Status;
             }
         }
 
-        logger.LogInformation("CancelPaymentRequest {OrderCode} -> {ResultCode}", orderCode, code);
+        logger.LogInformation("CancelPaymentRequest {OrderCode} -> {ResultCode}", knownCode, code);
         return new CancelPaymentResult
         {
             ResultCode = code,

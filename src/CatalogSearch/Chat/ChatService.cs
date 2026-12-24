@@ -28,6 +28,8 @@ public sealed class ChatService(IChatModel model, CatalogTools tools, ILogger<Ch
         var usage = TokenUsage.None;
         var corrected = false;
 
+        // The model cannot run anything. It only asks for a tool; this code runs it and sends back the result, and
+        // the model decides again with that. The API keeps no memory, so each round sends the whole conversation.
         for (var round = 0; round < MaxRounds; round++)
         {
             var turn = await model.CompleteAsync(messages, cancellationToken);
@@ -59,6 +61,7 @@ public sealed class ChatService(IChatModel model, CatalogTools tools, ILogger<Ch
                 return new ChatReply(answer.Text, products, calls, usage);
             }
 
+            // A turn can ask for several tools at once. All the results go back together, in one message.
             var results = new List<ToolResult>();
             foreach (var call in turn.ToolCalls)
             {

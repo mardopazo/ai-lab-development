@@ -1,6 +1,8 @@
 using LegacySoapSim;
 using LegacySoapSim.Domain;
 using LegacySoapSim.Services;
+using AiLab.Tests.PaymentsProxy;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -245,5 +247,22 @@ public class PaymentServiceTests
     public void MarkAsPaid_UnknownCode_ReturnsNotFound()
     {
         Assert.Equal(AdminPayOutcome.NotFound, _sut.MarkAsPaid("NOPE").Outcome);
+    }
+
+    // ---- Logs ----
+
+    [Fact]
+    public void CancelPaymentRequest_UnknownCode_DoesNotWriteTheCallerTextInTheLog()
+    {
+        var log = new LogCapture();
+        using var loggers = new LoggerFactory([log]);
+        var sut = new PaymentService(_clock, Options.Create(new LegacySoapSimOptions()), loggers.CreateLogger<PaymentService>());
+        var code = sut.CreatePaymentRequest("CUST-0001", 100.00m, "ARS", "Cuota ficticia").OrderCode;
+
+        sut.CancelPaymentRequest("SECRET\nFAKE");
+        sut.CancelPaymentRequest(code);
+
+        Assert.DoesNotContain(log.Lines, l => l.Contains("SECRET") || l.Contains("FAKE"));
+        Assert.Contains($"CancelPaymentRequest {code} -> 00", log.Lines);
     }
 }

@@ -59,6 +59,8 @@ public sealed class LegacyPaymentClient : ILegacyPaymentClient, IDisposable
     private async Task<T> CallAsync<T>(Func<ILegacyPaymentContract, Task<T>> call)
         where T : class, ILegacyResult
     {
+        // The factory is expensive and shared. A channel is cheap, and a failed one cannot be used again,
+        // so each call gets its own.
         var channel = _factory.CreateChannel();
         try
         {

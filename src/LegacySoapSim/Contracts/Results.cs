@@ -3,6 +3,8 @@ using LegacySoapSim.Domain;
 
 namespace LegacySoapSim.Contracts;
 
+// Order is part of the contract: XML clients can depend on the position of each element.
+// Nullable fields travel empty when there is an error, since the reply is always HTTP 200.
 [XmlType(Namespace = SoapNamespaces.Payments)]
 public class CreatePaymentResult
 {

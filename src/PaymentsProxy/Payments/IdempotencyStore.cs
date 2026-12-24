@@ -22,6 +22,8 @@ public sealed class IdempotencyStore(TimeProvider timeProvider, IOptions<Payment
         var id = (client, key);
         Entry? existing;
         var mine = new Entry(request, timeProvider.GetUtcNow() + options.Value.IdempotencyRetention);
+        // The key is taken before creating the payment. Of two equal requests that arrive together, only one
+        // finds it free, and the other waits below for that result.
         lock (_gate)
         {
             RemoveExpired();
@@ -33,6 +35,7 @@ public sealed class IdempotencyStore(TimeProvider timeProvider, IOptions<Payment
 
         if (existing is not null)
         {
+            // Records are compared by value, so this compares all the data of both requests.
             return existing.Request == request
                 ? (await existing.Result.Task, true)
                 : throw new PaymentException(
