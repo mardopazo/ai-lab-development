@@ -10,6 +10,14 @@ public class PaymentEndpointTests
 
     private HttpClient Client() => PaymentsApi.Create(_legacy).CreateClient();
 
+    /// <summary>A client that already created PR00000001, since each one only sees its own payments.</summary>
+    private async Task<HttpClient> OwnerAsync()
+    {
+        var client = Client();
+        (await client.PostPaymentAsync(PaymentsApi.Order)).EnsureSuccessStatusCode();
+        return client;
+    }
+
     private static LegacyServiceException Failure(LegacyFailure failure) => new(failure, "Failed.");
 
     [Fact]
@@ -90,7 +98,7 @@ public class PaymentEndpointTests
             ? throw Failure(LegacyFailure.Timeout)
             : new LegacyStatusResult { ResultCode = "00", Status = "PAID", Amount = 10m, Currency = "USD" };
 
-        var response = await Client().GetAsync("/payments/PR00000001");
+        var response = await (await OwnerAsync()).GetAsync("/payments/PR00000001");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("PAID", await response.TextAsync("status"));
@@ -101,16 +109,16 @@ public class PaymentEndpointTests
     {
         _legacy.OnRead = _ => throw Failure(LegacyFailure.Timeout);
 
-        Assert.Equal(HttpStatusCode.GatewayTimeout, (await Client().GetAsync("/payments/PR00000001")).StatusCode);
+        Assert.Equal(HttpStatusCode.GatewayTimeout, (await (await OwnerAsync()).GetAsync("/payments/PR00000001")).StatusCode);
         Assert.Equal(2, _legacy.Reads);
     }
 
     [Fact]
-    public async Task Get_UnknownCode_Returns404()
+    public async Task Get_PaymentTheLegacyServiceForgot_Returns404()
     {
         _legacy.OnRead = _ => new LegacyStatusResult { ResultCode = "02" };
 
-        var response = await Client().GetAsync("/payments/PR00000009");
+        var response = await (await OwnerAsync()).GetAsync("/payments/PR00000001");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("payment_not_found", await response.TextAsync("code"));
@@ -135,7 +143,7 @@ public class PaymentEndpointTests
     {
         _legacy.OnRead = _ => new LegacyStatusResult { ResultCode = "00", Amount = 10m, Currency = "USD" };
 
-        Assert.Equal(HttpStatusCode.BadGateway, (await Client().GetAsync("/payments/PR00000001")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadGateway, (await (await OwnerAsync()).GetAsync("/payments/PR00000001")).StatusCode);
     }
 
     [Fact]
@@ -143,7 +151,7 @@ public class PaymentEndpointTests
     {
         _legacy.OnCancel = () => new LegacyCancelResult { ResultCode = "03", Status = "PAID" };
 
-        var response = await Client().DeleteAsync("/payments/PR00000001");
+        var response = await (await OwnerAsync()).DeleteAsync("/payments/PR00000001");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("PAID", await response.TextAsync("detail"));
@@ -154,7 +162,7 @@ public class PaymentEndpointTests
     {
         _legacy.OnCancel = () => throw Failure(LegacyFailure.Timeout);
 
-        Assert.Equal(HttpStatusCode.GatewayTimeout, (await Client().DeleteAsync("/payments/PR00000001")).StatusCode);
+        Assert.Equal(HttpStatusCode.GatewayTimeout, (await (await OwnerAsync()).DeleteAsync("/payments/PR00000001")).StatusCode);
         Assert.Equal(1, _legacy.Cancels);
     }
 

@@ -1,10 +1,11 @@
 using System.Diagnostics;
+using PaymentsProxy.Security;
 
 namespace PaymentsProxy.Payments;
 
 /// <summary>
 /// Logs every request and response. The customer reference is masked. The description and the idempotency key
-/// are left out: both are free text, so they could hold anything.
+/// are left out: both are free text, so they could hold anything. The token is never logged.
 /// </summary>
 public static class RequestLogging
 {
@@ -34,9 +35,9 @@ public static class RequestLogging
             finally
             {
                 logger.LogInformation(
-                    "Response {Method} {Path} {Status} in {Elapsed:0} ms, payment {PaymentCode}, error {ErrorCode} [{TraceId}]",
+                    "Response {Method} {Path} {Status} in {Elapsed:0} ms, client {Client}, payment {PaymentCode}, error {ErrorCode} [{TraceId}]",
                     method, path, context.Response.StatusCode, Stopwatch.GetElapsedTime(start).TotalMilliseconds,
-                    context.Items[PaymentCode] ?? "-", context.Items[ErrorCode] ?? "-", trace);
+                    context.ClientForLog(), context.Items[PaymentCode] ?? "-", context.Items[ErrorCode] ?? "-", trace);
             }
         });
     }

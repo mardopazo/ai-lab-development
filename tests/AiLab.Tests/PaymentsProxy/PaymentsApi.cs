@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -15,7 +16,10 @@ internal static class PaymentsApi
     public static readonly object Order = new { customerRef = "TEST-1", amount = 150.50m, currency = "ARS", description = "Test" };
 
     public static WebApplicationFactory<AssemblyMarker> Create(string soapUrl, string timeout = "00:00:10") =>
-        new WebApplicationFactory<AssemblyMarker>().WithWebHostBuilder(b => b
+        new Factory().WithWebHostBuilder(b => b
+            .UseSetting("Authentication:Schemes:Bearer:ValidIssuer", TestTokens.Issuer)
+            .UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", TestTokens.Issuer)
+            .UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(TestTokens.Key))
             .UseSetting("LEGACY_SOAP_URL", soapUrl)
             .UseSetting("PaymentsProxy:LegacyTimeout", timeout));
 
@@ -25,6 +29,16 @@ internal static class PaymentsApi
             services.AddSingleton(legacy);
             services.AddSingleton(time ?? TimeProvider.System);
         }));
+
+    /// <summary>Its clients send a valid token unless the test changes it.</summary>
+    private sealed class Factory : WebApplicationFactory<AssemblyMarker>
+    {
+        protected override void ConfigureClient(HttpClient client)
+        {
+            base.ConfigureClient(client);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create());
+        }
+    }
 
     public static Task<HttpResponseMessage> PostPaymentAsync(this HttpClient client, object body, string? key = "key-1")
     {
