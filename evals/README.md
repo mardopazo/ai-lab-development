@@ -37,24 +37,30 @@ dotnet run --project evals/AiLab.Evals -- --Chat:Provider=Claude
 
 ## Results
 
-`claude-haiku-5-5` (default), one run of the 20 queries on 2026-12-24, without prompt caching:
+`claude-haiku-5-5` (default) on 2026-12-24, without prompt caching. The check is the one described below:
 
-| Passed | Input tokens | Output tokens | Approximate cost |
-|---|---|---|---|
-| 19 of 20 | 75,465 | 5,566 | US$ 0.01 |
+| Version | Runs of the 20 queries | Passed | Input tokens per run | Output tokens per run | Approximate cost per run |
+|---|---|---|---|---|---|
+| Without the check | 1 | 19 of 20 | 75,465 | 5,566 | US$ 0.01 |
+| With the check | 2 | 38 of 40 | 79,629 | 5,352 | US$ 0.01 |
 
 Prices per million tokens, input and output: US$ 0.10 and 0.50. `claude-opus-5-6` has not been run on the 20 queries. It passed the first four in one run, for about US$ 0.08.
 
-### Known problem: answers without searching
+### Answers without searching
 
-The query that failed was q001. The model said "I searched for waterproof jackets" without calling any tool, so the customer saw no products. To see how often this happens, we repeated five search queries 16 times each, with the current instructions and with an extra one that forbids it:
+Sometimes the model says "I searched for waterproof jackets" without calling any tool, so the customer sees no products. An instruction that forbids it made no visible difference (2 of 80 replies, against 1 of 80 without it).
 
-| Instructions | Passed | Answered without searching |
-|---|---|---|
-| Current | 78 of 80 | 1 |
-| With "never say that you searched unless you called it" | 78 of 80 | 2 |
+Now the model also states the kind of its answer, and `ChatService` compares it with what happened. An answer that presents products needs a product, and one that says nothing matches needs a search. Otherwise the model is asked to search, once. We repeated five search queries 24 times each:
 
-The extra instruction made no visible difference, so it was not kept. The other failure with the current instructions was a search without the waterproof filter; the products shown were still right.
+| Replies | Passed | Sent back to search | Passed after that |
+|---|---|---|---|
+| 120 | 119 | 2 | 2 |
+
+The check trusts the kind that the model states, so a wrong kind can still get through. The failure was an incomplete answer, which the customer sees as an error.
+
+### Known problem: more products than asked for
+
+Asked for the cheapest jacket (q009), the model often adds the next cheapest ones. It passed 13 of 20 times, both with and without the check.
 
 ### Strict tool schemas with Haiku
 

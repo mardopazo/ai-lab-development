@@ -108,6 +108,64 @@ public class ChatServiceTests
         Assert.Equal("Sorry", reply.Text);
     }
 
+    private static ModelTurn Answer(AnswerKind kind, params string[] ids) => new([], new ModelAnswer("Answer", ids, kind));
+
+    [Theory]
+    [InlineData(AnswerKind.Products)]
+    [InlineData(AnswerKind.Products, "FAKE-9")]
+    [InlineData(AnswerKind.NoMatches)]
+    public async Task Ask_AnswerWithoutTheSearchItClaims_IsSentBackAndNeverShown(AnswerKind kind, params string[] ids)
+    {
+        var model = new ScriptedModel(Answer(kind, ids), SearchRed, ModelTurn.Final("Real answer", "A-1"));
+
+        var reply = await AskAsync(model);
+
+        Assert.Equal("Real answer", reply.Text);
+        Assert.Contains("Call search_products now", Assert.IsType<UserMessage>(model.Requests[1][^1]).Text);
+    }
+
+    [Fact]
+    public async Task Ask_ClaimsASearchTwice_FailsAndLeavesTheConversationUnchanged()
+    {
+        var model = new ScriptedModel(Answer(AnswerKind.Products));
+
+        await Assert.ThrowsAsync<ChatModelException>(() => AskAsync(model));
+
+        Assert.Equal(2, model.Requests.Count);
+        Assert.Empty(_conversation.Messages);
+    }
+
+    [Theory]
+    [InlineData(AnswerKind.Question)]
+    [InlineData(AnswerKind.OutOfScope)]
+    public async Task Ask_AnswerThatNeedsNoSearch_IsAccepted(AnswerKind kind)
+    {
+        var model = new ScriptedModel(Answer(kind));
+
+        Assert.Equal("Answer", (await AskAsync(model)).Text);
+        Assert.Single(model.Requests);
+    }
+
+    [Fact]
+    public async Task Ask_NoMatchesAfterASearch_IsAccepted()
+    {
+        var model = new ScriptedModel(SearchRed, Answer(AnswerKind.NoMatches));
+
+        Assert.Empty((await AskAsync(model)).Products);
+        Assert.Equal(2, model.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Ask_NoMatchesOnlyFromAnEarlierSearch_IsSentBack()
+    {
+        await AskAsync(new ScriptedModel(SearchRed, Answer(AnswerKind.Products, "A-1")), "first");
+        var model = new ScriptedModel(Answer(AnswerKind.NoMatches), SearchRed, Answer(AnswerKind.NoMatches));
+
+        await AskAsync(model, "second");
+
+        Assert.Equal(3, model.Requests.Count);
+    }
+
     [Fact]
     public async Task Ask_ModelNeverAnswers_StopsAndLeavesTheConversationUnchanged()
     {

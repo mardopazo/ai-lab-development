@@ -38,7 +38,10 @@ public class ClaudeChatModelTests
 
     private static string Text(string text) => JsonSerializer.Serialize(new { type = "text", text });
 
-    private static readonly string Answer = Text("""{"message":"Here it is","product_ids":["A-1"]}""");
+    private static readonly string Answer = Text("""{"message":"Here it is","kind":"products","product_ids":["A-1"]}""");
+
+    /// <summary>An answer that is right without a search.</summary>
+    private static readonly string Asks = Text("""{"message":"Which size?","kind":"question","product_ids":[]}""");
 
     private static Task<ChatReply> AskAsync(
         FakeApi api, string model = ClaudeChatModel.DefaultModel, Conversation? conversation = null)
@@ -83,7 +86,7 @@ public class ClaudeChatModelTests
     [Fact]
     public async Task Request_DescribesTheToolsWithTheValuesOfTheCatalog()
     {
-        var api = new FakeApi(Reply("end_turn", Answer));
+        var api = new FakeApi(Reply("end_turn", Asks));
 
         await AskAsync(api);
 
@@ -107,7 +110,7 @@ public class ClaudeChatModelTests
     [InlineData("claude-haiku-5-5", false)]
     public async Task Request_AsksForAFallbackOnlyWhereItExists(string model, bool expected)
     {
-        var api = new FakeApi(Reply("end_turn", Answer));
+        var api = new FakeApi(Reply("end_turn", Asks));
 
         await AskAsync(api, model);
 
@@ -115,13 +118,28 @@ public class ClaudeChatModelTests
     }
 
     [Fact]
-    public async Task SchemaFailure_IsDiscardedAndAskedAgainOnce()
+    public async Task ClaimWithoutASearch_IsReturnedUnchangedWithTheCorrection()
     {
-        var api = new FakeApi(Reply("schema_enforcement_failed", SearchCall), Reply("end_turn", Answer));
+        var api = new FakeApi(
+            Reply("end_turn", Thinking, Answer), Reply("tool_use", SearchCall), Reply("end_turn", Answer));
 
         var reply = await AskAsync(api);
 
-        Assert.Equal("Here it is", reply.Text);
+        Assert.Equal("A-1", Assert.Single(reply.Products).Id);
+        var messages = api.Requests[1].GetProperty("messages");
+        Assert.Equal(["user", "assistant", "user"], messages.EnumerateArray().Select(m => m.GetProperty("role").GetString()));
+        Assert.True(JsonElement.DeepEquals(
+            JsonSerializer.Deserialize<JsonElement>($"[{Thinking},{Answer}]"), messages[1].GetProperty("content")));
+    }
+
+    [Fact]
+    public async Task SchemaFailure_IsDiscardedAndAskedAgainOnce()
+    {
+        var api = new FakeApi(Reply("schema_enforcement_failed", SearchCall), Reply("end_turn", Asks));
+
+        var reply = await AskAsync(api);
+
+        Assert.Equal("Which size?", reply.Text);
         Assert.Empty(reply.ToolCalls);
         Assert.Equal(200, reply.Usage.Input);
         Assert.Equal(1, api.Requests[1].GetProperty("messages").GetArrayLength());
@@ -144,7 +162,9 @@ public class ClaudeChatModelTests
 
     [Theory]
     [InlineData("not json")]
-    [InlineData("""{"message":"","product_ids":[]}""")]
+    [InlineData("""{"message":"","kind":"question","product_ids":[]}""")]
+    [InlineData("""{"message":"Hi","product_ids":[]}""")]
+    [InlineData("""{"message":"Hi","kind":"other","product_ids":[]}""")]
     public async Task UnreadableAnswer_Fails(string text)
     {
         await Assert.ThrowsAsync<ChatModelException>(() => AskAsync(new FakeApi(Reply("end_turn", Text(text)))));

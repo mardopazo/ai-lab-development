@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Beta.Messages;
@@ -30,8 +31,14 @@ public sealed class ClaudeChatModel : IChatModel
 
         Your reply:
         - message: plain text without Markdown, one to three sentences, in the language of the customer's last message. The page shows the products in a table below it, so do not list their details.
+        - kind: "products" if you are presenting or describing products, "no_matches" if a search found nothing, "question" if you are only asking for more details, "out_of_scope" if you cannot help with the request.
         - product_ids: the IDs of the products you are presenting, best match first, or an empty list.
         """;
+
+    private static readonly JsonSerializerOptions AnswerOptions = new(CatalogTools.JsonOptions)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false) },
+    };
 
     private static readonly JsonElement ObjectType = Json("object");
 
@@ -154,10 +161,10 @@ public sealed class ClaudeChatModel : IChatModel
 
         try
         {
-            var answer = JsonSerializer.Deserialize<Answer>(json ?? "null", CatalogTools.JsonOptions);
-            return answer is { Message: { Length: > 0 } message }
-                ? new ModelAnswer(message, answer.ProductIds ?? [])
-                : throw new ChatModelException("Claude returned an empty answer.");
+            var answer = JsonSerializer.Deserialize<Answer>(json ?? "null", AnswerOptions);
+            return answer is { Message: { Length: > 0 } message, Kind: { } kind }
+                ? new ModelAnswer(message, answer.ProductIds ?? [], kind)
+                : throw new ChatModelException("Claude returned an incomplete answer.");
         }
         catch (JsonException)
         {
@@ -211,9 +218,10 @@ public sealed class ClaudeChatModel : IChatModel
 
     private static BetaJsonOutputFormat AnswerFormat() => new()
     {
-        Schema = ObjectSchema(["message", "product_ids"], new()
+        Schema = ObjectSchema(["message", "kind", "product_ids"], new()
         {
             ["message"] = Json(new { type = "string" }),
+            ["kind"] = Json(new { type = "string", @enum = Enum.GetValues<AnswerKind>().Select(k => JsonNamingPolicy.SnakeCaseLower.ConvertName(k.ToString())) }),
             ["product_ids"] = Json(new { type = "array", items = new { type = "string" } }),
         }),
     };
@@ -229,5 +237,5 @@ public sealed class ClaudeChatModel : IChatModel
 
     private static JsonElement Json<T>(T value) => JsonSerializer.SerializeToElement(value);
 
-    private sealed record Answer(string? Message, IReadOnlyList<string>? ProductIds);
+    private sealed record Answer(string? Message, AnswerKind? Kind, IReadOnlyList<string>? ProductIds);
 }
