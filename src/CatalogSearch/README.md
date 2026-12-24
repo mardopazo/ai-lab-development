@@ -77,8 +77,8 @@ ANTHROPIC_API_KEY=your key
 ```
 
 - Without a key, the SDK uses an `ant auth login` session if there is one.
-- `CATALOG_SEARCH_MODEL` changes the model. The default is `claude-opus-5-6`, which requires 30-day data retention by Anthropic.
-- If a safety classifier declines a request, the API retries it with another Claude model.
+- `CATALOG_SEARCH_MODEL` changes the model. The default is `claude-haiku-5-5`. For harder questions, `claude-opus-5-6` is more capable and costs far more; it requires 30-day data retention by Anthropic.
+- If a safety classifier declines a request, the API retries it with another Claude model, except with Haiku, which has no fallback.
 - The log has the tokens of each question, but never the question, the answer or the key.
 
 ## Settings in `.env`

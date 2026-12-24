@@ -28,7 +28,7 @@ public static class ChatRegistration
                 var model = configuration["CATALOG_SEARCH_MODEL"] is { Length: > 0 } name ? name : ClaudeChatModel.DefaultModel;
                 if (!model.StartsWith("claude-", StringComparison.Ordinal))
                 {
-                    throw new InvalidOperationException("CATALOG_SEARCH_MODEL must be a Claude model name, such as claude-opus-5-6.");
+                    throw new InvalidOperationException("CATALOG_SEARCH_MODEL must be a Claude model name, such as claude-haiku-5-5.");
                 }
 
                 logger.LogInformation("Chat model: {Model} (every question is billed)", model);

@@ -32,10 +32,22 @@ dotnet run --project evals/AiLab.Evals -- --Chat:Provider=Claude
 
 ## Results
 
-One run with the 4 sample queries on 2026-12-24. It is a first check that everything works together, too small to compare models.
+The 4 sample queries on 2026-12-24, without prompt caching. This is a first check that everything works together, too small to compare the quality of the models.
 
-| Model | Passed | Input tokens | Output tokens | Approximate cost |
-|---|---|---|---|---|
-| `claude-opus-5-6` | 4 of 4 | 15,269 | 1,142 | US$ 0.08 |
+| Model | Runs | Passed | Input tokens per run | Output tokens per run | Approximate cost per run |
+|---|---|---|---|---|---|
+| `claude-haiku-5-5` (default) | 3 | 12 of 12 | 12,870 | 1,307 | US$ 0.002 |
+| `claude-opus-5-6` | 1 | 4 of 4 | 15,295 | 1,158 | US$ 0.08 |
 
-Tokens without prompt caching. Cost at US$ 4 per million input tokens and US$ 20 per million output tokens.
+Prices per million tokens, input and output: Haiku US$ 0.10 and 0.50, Opus US$ 4 and 20.
+
+### Strict tool schemas with Haiku
+
+We asked `claude-haiku-5-5` for a waterproof product with a maximum price and a size, 24 times with `strict` on the tools and 24 without it.
+
+| Tool schemas | Passed | Searches with the price and the size | Input tokens |
+|---|---|---|---|
+| `strict: true` | 23 of 24 | 0 of 33 | 199,392 |
+| `strict: false` | 24 of 24 | 27 of 27 | 107,764 |
+
+With `strict`, the model often repeated the same incomplete search. The grader did not notice, because it checks the products shown and not the filters used. The tools are therefore not strict, and `CatalogTools` rejects invalid input.

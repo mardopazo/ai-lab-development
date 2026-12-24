@@ -9,7 +9,7 @@ namespace CatalogSearch.Chat;
 /// <summary>Answers with Claude through the official SDK. <see cref="ChatService"/> runs the tools.</summary>
 public sealed class ClaudeChatModel : IChatModel
 {
-    public const string DefaultModel = "claude-opus-5-6";
+    public const string DefaultModel = "claude-haiku-5-5";
 
     // Room for the thinking and the short answer. It is a cap, not a target.
     private const int MaxTokens = 8000;
@@ -203,7 +203,9 @@ public sealed class ClaudeChatModel : IChatModel
         {
             Name = name,
             Description = description,
-            Strict = true,
+            // Not strict on purpose: with strict schemas, claude-haiku-5-5 left the price and size out of every
+            // search in our tests (see evals/README.md). CatalogTools validates the input anyway.
+            Strict = false,
             InputSchema = InputSchema.FromRawUnchecked(ObjectSchema(required, properties)),
         };
 

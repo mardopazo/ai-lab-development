@@ -88,10 +88,10 @@ public class ClaudeChatModelTests
         await AskAsync(api);
 
         var request = api.Requests[0];
-        Assert.Equal("claude-opus-5-6", request.GetProperty("model").GetString());
+        Assert.Equal("claude-haiku-5-5", request.GetProperty("model").GetString());
         var tools = request.GetProperty("tools").EnumerateArray().ToList();
         Assert.Equal(["search_products", "check_stock"], tools.Select(t => t.GetProperty("name").GetString()));
-        Assert.All(tools, t => Assert.True(t.GetProperty("strict").GetBoolean()));
+        Assert.All(tools, t => Assert.False(t.GetProperty("strict").GetBoolean()));
         var properties = tools[0].GetProperty("input_schema").GetProperty("properties");
         Assert.Equal("boots", Assert.Single(properties.GetProperty("category").GetProperty("enum").EnumerateArray()).GetString());
 
