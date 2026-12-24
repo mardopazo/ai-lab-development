@@ -11,4 +11,4 @@ A Model Context Protocol server that exposes this lab's capabilities as tools an
 | `get_payment_status` | PaymentsProxy | Check the status of a request |
 
 ## Status
-Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 4.
+Not implemented yet. See [docs/roadmap.md](../../docs/roadmap.md), Milestone 3.
