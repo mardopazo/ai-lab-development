@@ -105,6 +105,27 @@ public class ClaudeChatModelTests
             properties.EnumerateObject().Select(p => p.Name).Order());
     }
 
+    [Fact]
+    public async Task Request_CachesTheInstructionsAndTheConversation()
+    {
+        var api = new FakeApi(Reply("tool_use", SearchCall), Reply("end_turn", Answer));
+
+        await AskAsync(api);
+
+        Assert.All(api.Requests, request =>
+        {
+            Assert.Equal("ephemeral", request.GetProperty("cache_control").GetProperty("type").GetString());
+            var system = Assert.Single(request.GetProperty("system").EnumerateArray());
+            Assert.Equal("ephemeral", system.GetProperty("cache_control").GetProperty("type").GetString());
+        });
+
+        // The cache only works while the start of every request is identical.
+        foreach (var part in new[] { "system", "tools", "output_config" })
+        {
+            Assert.Equal(api.Requests[0].GetProperty(part).GetRawText(), api.Requests[1].GetProperty(part).GetRawText());
+        }
+    }
+
     [Theory]
     [InlineData("claude-opus-5-6", true)]
     [InlineData("claude-haiku-5-5", false)]

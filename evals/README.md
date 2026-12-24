@@ -46,6 +46,30 @@ dotnet run --project evals/AiLab.Evals -- --Chat:Provider=Claude
 
 Prices per million tokens, input and output: US$ 0.10 and 0.50. `claude-opus-5-6` has not been run on the 20 queries. It passed the first four in one run, for about US$ 0.08.
 
+### Prompt caching
+
+The table above is from before caching. We compared three versions of the requests on the same day, with `claude-haiku-5-5`:
+
+| Cached | 20 queries, twice | Saved | 4 chats of 4 questions, 4 times | Saved |
+|---|---|---|---|---|
+| Nothing | US$ 0.021 | | US$ 0.047 | |
+| Instructions and tools | US$ 0.011 | 48% | US$ 0.032 | 31% |
+| Those and the conversation (used) | US$ 0.011 | 48% | US$ 0.019 | 60% |
+
+Tokens of the version in use, against no caching:
+
+| Test | Version | Full price input | Cache write | Cache read | Output |
+|---|---|---|---|---|---|
+| 20 queries, twice | Nothing cached | 159,587 | 0 | 0 | 10,942 |
+| | In use | 244 | 32,439 | 127,498 | 11,377 |
+| 4 chats, 4 times | Nothing cached | 381,756 | 0 | 0 | 17,811 |
+| | In use | 364 | 49,892 | 323,757 | 18,632 |
+
+- Prices per million tokens: input US$ 0.10, cache write US$ 0.125, cache read US$ 0.01, output US$ 0.50.
+- Caching does not change the output, which is now over half of the cost of the 20 queries.
+- The cache lasts 5 minutes after its last use. A single question after a quiet period saves less, because it writes the cache first.
+- The 20 queries passed 40 of 40 without caching and 39 of 40 with it. The failure was q009, described below.
+
 ### Answers without searching
 
 Sometimes the model says "I searched for waterproof jackets" without calling any tool, so the customer sees no products. An instruction that forbids it made no visible difference (2 of 80 replies, against 1 of 80 without it).

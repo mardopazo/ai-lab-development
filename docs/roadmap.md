@@ -14,7 +14,7 @@ Status legend: [ ] planned, [~] in progress, [x] done
 - [x] First end-to-end natural-language query
 - [x] Web page: messaging-style chat with a results table per query
 - [x] Tool use: `search_products`, `check_stock`, filters
-- [ ] Prompt caching
+- [x] Prompt caching
 - [x] Eval dataset (20 queries) and graded results in `evals/README.md`
 
 ## Milestone 3: Payments proxy and MCP
