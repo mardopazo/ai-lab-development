@@ -12,9 +12,10 @@ public static class PaymentEndpoints
 
         // 201 for a new payment, 200 when the key had already created it.
         payments.MapPost("/", async (
-            [FromHeader(Name = IdempotencyHeader)] string? key, CreatePaymentRequest request, PaymentsService service) =>
+            [FromHeader(Name = IdempotencyHeader)] string? key, CreatePaymentRequest request, PaymentsService service, HttpContext context) =>
         {
             var (payment, replayed) = await service.CreateAsync(key, request);
+            context.SetPaymentCode(payment.Code);
             return replayed ? Results.Ok(payment) : Results.Created($"/payments/{payment.Code}", payment);
         });
 

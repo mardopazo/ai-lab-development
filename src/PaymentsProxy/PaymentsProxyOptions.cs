@@ -16,4 +16,7 @@ public sealed class PaymentsProxyOptions
     /// <summary>How long an idempotency key is remembered.</summary>
     [Range(typeof(TimeSpan), "00:00:01", "30.00:00:00")]
     public TimeSpan IdempotencyRetention { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>The largest amount of one payment, by currency. A currency that is not here has no limit.</summary>
+    public Dictionary<string, decimal> MaxAmounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

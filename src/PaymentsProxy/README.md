@@ -39,7 +39,9 @@ Errors are problem details (RFC 9457) with a stable `code`:
 | 400 | `idempotency_key_required` | No key, or longer than 200 characters |
 | 404 | `payment_not_found` | Legacy code `02` |
 | 409 | `payment_not_cancellable` | Legacy code `03` |
+| 409 | `duplicate_payment` | An equal payment is still pending. `existingCode` has its code |
 | 422 | `idempotency_key_reused` | The key was used with other data |
+| 422 | `amount_over_limit` | The amount is over the limit of its currency |
 | 502 | `legacy_unavailable` | The SOAP service cannot be reached |
 | 502 | `legacy_bad_reply` | SOAP Fault, cut connection or a reply that makes no sense |
 | 504 | `legacy_timeout` | No reply in time |
@@ -60,6 +62,19 @@ The proxy never retries a creation on its own. After a timeout or a cut connecti
 
 Reading is retried once. Cancelling is not: if the first call did cancel, the second one would say that it cannot be cancelled.
 
+## Business rules
+
+- **Largest amount:** ARS 1,000,000, USD 1,000 and EUR 1,000 for each payment. A larger one is rejected without calling the SOAP service. A currency without a configured limit has none.
+- **Duplicates:** a payment for the same customer, amount and currency under another key is rejected while the first one is pending. The proxy asks the SOAP service for the current status, so once the first is paid, cancelled or expired, an equal one is allowed. Equal requests that arrive together go one at a time.
+
+The proxy only knows the payments it created since it started, so a restart also forgets the duplicates.
+
+## Logs
+
+Every request and response is logged with its status, time, payment code and error code. The trace ID in brackets is part of the `traceId` of the error responses.
+
+The customer reference is masked (`****01`). The description and the idempotency key are never logged. Neither is a path that is not one of this API, since it could hold anything.
+
 ## Configuration
 
 | Key | Environment variable | Default |
@@ -67,6 +82,9 @@ Reading is retried once. Cancelling is not: if the first call did cancel, the se
 | `PaymentsProxy:LegacySoapUrl` | `LEGACY_SOAP_URL` | `http://localhost:5100/soap` |
 | `PaymentsProxy:LegacyTimeout` | `PaymentsProxy__LegacyTimeout` | `00:00:10` |
 | `PaymentsProxy:IdempotencyRetention` | `PaymentsProxy__IdempotencyRetention` | `1.00:00:00` (24 hours) |
+| `PaymentsProxy:MaxAmounts:ARS` (or another currency) | `PaymentsProxy__MaxAmounts__ARS` | See [Business rules](#business-rules) |
+
+An invalid or unknown value in the `PaymentsProxy` section stops the startup.
 
 These are real environment variables: this project does not read `.env`.
 
@@ -76,8 +94,6 @@ It uses `System.ServiceModel.Http` with its own copy of the contract and no refe
 
 ## Planned
 
-- Business rules: amount limits and duplicate detection.
-- Log every request and response with sensitive fields masked.
 - Background check of pending payments.
 
 ## Status
