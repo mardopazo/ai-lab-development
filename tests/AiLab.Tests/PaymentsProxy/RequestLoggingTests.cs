@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,6 +40,20 @@ public class RequestLoggingTests
 
         Assert.Contains(_log.Lines, l => l.StartsWith($"Response POST /payments {status} ") && l.Contains($"error {code}"));
         Assert.DoesNotContain(_log.Lines, l => l.Contains("SECRET", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("SECRET\nFAKE")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task InvalidCodeFromTheLegacyService_Returns502AndIsNotLogged(string? code)
+    {
+        _legacy.OnCreate = _ => Task.FromResult(new LegacyCreateResult { ResultCode = "00", OrderCode = code, Status = "PENDING" });
+
+        var response = await Client().PostPaymentAsync(PaymentsApi.Order);
+
+        Assert.Equal("legacy_bad_reply", await response.TextAsync("code"));
+        Assert.DoesNotContain(_log.Lines, l => l.Contains("SECRET") || l.Contains("FAKE"));
     }
 
     [Fact]
@@ -132,20 +145,4 @@ public class RequestLoggingTests
     [InlineData("CUSTOMER\r\n", "****")]
     public void Mask_KeepsAtMostTheLastTwoCharacters(string? value, string expected) =>
         Assert.Equal(expected, RequestLogging.Mask(value));
-
-    /// <summary>Keeps every line, from any category, with the exception as the console would show it.</summary>
-    private sealed class LogCapture : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Lines { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) => this;
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-        public void Dispose()
-        {
-        }
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Lines.Enqueue(formatter(state, exception) + (exception is null ? "" : " " + exception.ToString().ReplaceLineEndings(" ")));
-    }
 }

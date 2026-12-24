@@ -30,7 +30,10 @@ builder.Services.AddSingleton<ILegacyPaymentClient, LegacyPaymentClient>();
 builder.Services.AddSingleton<IdempotencyStore>();
 builder.Services.AddSingleton<DuplicateGuard>();
 builder.Services.AddSingleton<PaymentOwners>();
+builder.Services.AddSingleton<PendingPayments>();
 builder.Services.AddSingleton<PaymentsService>();
+builder.Services.AddSingleton<PendingPaymentMonitor>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PendingPaymentMonitor>());
 
 var app = builder.Build();
 
