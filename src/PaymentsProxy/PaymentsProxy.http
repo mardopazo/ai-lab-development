@@ -22,6 +22,20 @@ Content-Type: application/json
 
 { "customerRef": "CUST-DEMO-001", "amount": -5, "currency": "ARS" }
 
+### Same data with another key (409 while the first one is pending)
+POST {{host}}/payments
+Idempotency-Key: demo-3
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": 1500.50, "currency": "ARS", "description": "Demo order" }
+
+### Over the limit (422)
+POST {{host}}/payments
+Idempotency-Key: demo-4
+Content-Type: application/json
+
+{ "customerRef": "CUST-DEMO-001", "amount": 1000000.01, "currency": "ARS" }
+
 ### Status
 GET {{host}}/payments/PR00000001
 

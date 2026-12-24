@@ -1,14 +1,22 @@
+using System.Globalization;
+using Microsoft.Extensions.Options;
 using PaymentsProxy.Legacy;
 
 namespace PaymentsProxy.Payments;
 
 /// <summary>Runs the payment operations on the SOAP service and turns its numeric codes into clear errors.</summary>
-public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStore idempotency, ILogger<PaymentsService> logger)
+public sealed class PaymentsService(
+    ILegacyPaymentClient legacy,
+    IdempotencyStore idempotency,
+    DuplicateGuard duplicates,
+    IOptions<PaymentsProxyOptions> options,
+    ILogger<PaymentsService> logger)
 {
     public const int MaxKeyLength = 200;
 
     public Task<(Payment Payment, bool Replayed)> CreateAsync(string? idempotencyKey, CreatePaymentRequest request)
     {
+        logger.LogCreate(request);
         if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > MaxKeyLength)
         {
             throw BadRequest("idempotency_key_required", $"Send an Idempotency-Key header of up to {MaxKeyLength} characters, unique for each payment.");
@@ -19,11 +27,21 @@ public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStor
             throw BadRequest("missing_field", "customerRef, amount and currency are required.");
         }
 
-        return idempotency.RunAsync(idempotencyKey, request, () => CreateAsync(request, amount));
+        // The key goes first: repeating a request is not a duplicate.
+        return idempotency.RunAsync(idempotencyKey, request, () =>
+        {
+            var currency = request.Currency ?? string.Empty;
+            ThrowIfOverLimit(amount, currency);
+            return duplicates.RunAsync(
+                new DuplicateGuard.Fingerprint(request.CustomerRef ?? string.Empty, amount, currency),
+                code => IsPendingAsync(code, amount, currency),
+                () => CreateAsync(request, amount, currency));
+        });
     }
 
     public async Task<Payment> GetAsync(string code)
     {
+        ThrowIfNotACode(code);
         var result = await GetStatusWithRetryAsync(code);
         ThrowIfRejected(result);
         return result is { Status: { } status, Amount: { } amount, Currency: { } currency }
@@ -33,15 +51,16 @@ public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStor
 
     public async Task<CancelledPayment> CancelAsync(string code)
     {
+        ThrowIfNotACode(code);
+
         // Not retried: if the first call did cancel, the second one would say that it cannot be cancelled.
         var result = await legacy.CancelAsync(code);
         ThrowIfRejected(result);
         return new CancelledPayment(code, result.Status ?? throw Incomplete());
     }
 
-    private async Task<Payment> CreateAsync(CreatePaymentRequest request, decimal amount)
+    private async Task<Payment> CreateAsync(CreatePaymentRequest request, decimal amount, string currency)
     {
-        var currency = request.Currency ?? string.Empty;
         LegacyCreateResult result;
         try
         {
@@ -60,6 +79,31 @@ public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStor
             : throw Incomplete();
     }
 
+    private void ThrowIfOverLimit(decimal amount, string currency)
+    {
+        if (options.Value.MaxAmounts.TryGetValue(currency, out var max) && amount > max)
+        {
+            throw new PaymentException(
+                StatusCodes.Status422UnprocessableEntity,
+                "amount_over_limit",
+                string.Create(CultureInfo.InvariantCulture, $"The largest amount for one payment in {currency} is {max}."));
+        }
+    }
+
+    private async Task<bool> IsPendingAsync(string code, decimal amount, string currency)
+    {
+        var result = await GetStatusWithRetryAsync(code);
+        if (result.ResultCode == "02")
+        {
+            return false; // The legacy service restarted and forgot it.
+        }
+
+        ThrowIfRejected(result);
+
+        // After a restart the code can belong to another payment.
+        return result.Status == "PENDING" && result.Amount == amount && result.Currency == currency;
+    }
+
     // Reading twice is harmless, so one failure is forgiven.
     private async Task<LegacyStatusResult> GetStatusWithRetryAsync(string code)
     {
@@ -74,13 +118,22 @@ public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStor
         }
     }
 
+    // Other texts never reach the legacy service, which writes the code it gets in its log.
+    private static void ThrowIfNotACode(string code)
+    {
+        if (!Payment.IsCode(code))
+        {
+            throw NotFound();
+        }
+    }
+
     private static void ThrowIfRejected(ILegacyResult result)
     {
         Exception? error = result.ResultCode switch
         {
             "00" => null,
             "01" => BadRequest("invalid_amount", "The amount must be greater than zero, with up to 2 decimals."),
-            "02" => new PaymentException(StatusCodes.Status404NotFound, "payment_not_found", "There is no payment with that code."),
+            "02" => NotFound(),
             "03" => new PaymentException(
                 StatusCodes.Status409Conflict, "payment_not_cancellable", $"Only a PENDING payment can be cancelled. This one is {result.Status ?? "in another status"}."),
             "04" => BadRequest("invalid_currency", "The currency must be ARS, USD or EUR, in capital letters."),
@@ -93,6 +146,9 @@ public sealed class PaymentsService(ILegacyPaymentClient legacy, IdempotencyStor
             throw error;
         }
     }
+
+    private static PaymentException NotFound() =>
+        new(StatusCodes.Status404NotFound, "payment_not_found", "There is no payment with that code.");
 
     private static PaymentException BadRequest(string code, string message) => new(StatusCodes.Status400BadRequest, code, message);
 

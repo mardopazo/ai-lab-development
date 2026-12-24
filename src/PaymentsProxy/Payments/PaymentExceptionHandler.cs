@@ -28,9 +28,16 @@ public sealed class PaymentExceptionHandler(ILogger<PaymentExceptionHandler> log
             logger.LogError("{Message} Cause: {Cause}", exception.Message, exception.InnerException?.GetType().Name ?? "none");
         }
 
+        context.SetErrorCode(code);
+        var extensions = new Dictionary<string, object?> { ["code"] = code };
+        if (exception is PaymentException { ExistingCode: { } existing })
+        {
+            extensions["existingCode"] = existing;
+        }
+
         // Written even if the client asked for another format. Returning false would turn this into a 500
         // and log the whole exception.
-        await Results.Problem(exception.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code })
+        await Results.Problem(exception.Message, statusCode: status, extensions: extensions)
             .ExecuteAsync(context);
         return true;
     }

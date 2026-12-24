@@ -65,4 +65,15 @@ public sealed class EndToEndTests : IDisposable
         Assert.Equal("missing_field", await (await _client.PostPaymentAsync(new { amount = 1, currency = "ARS" })).TextAsync("code"));
         Assert.Equal("payment_not_found", await (await _client.GetAsync("/payments/PR99999999")).TextAsync("code"));
     }
+
+    [Fact]
+    public async Task DuplicateIsRejectedUntilTheFirstIsCancelled()
+    {
+        var first = (await _client.PostPaymentAsync(PaymentsApi.Order, "a")).Headers.Location;
+        Assert.Equal("duplicate_payment", await (await _client.PostPaymentAsync(PaymentsApi.Order, "b")).TextAsync("code"));
+
+        await _client.DeleteAsync(first);
+
+        Assert.Equal(HttpStatusCode.Created, (await _client.PostPaymentAsync(PaymentsApi.Order, "b")).StatusCode);
+    }
 }

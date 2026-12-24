@@ -6,7 +6,8 @@ using PaymentsProxy.Payments;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOptions<PaymentsProxyOptions>()
-    .BindConfiguration(PaymentsProxyOptions.SectionName)
+    // Without this, a limit that is not a number is skipped silently and its currency has no limit.
+    .BindConfiguration(PaymentsProxyOptions.SectionName, binder => binder.ErrorOnUnknownConfiguration = true)
     .Configure<IConfiguration>((options, configuration) =>
     {
         // The short name documented in .env.example wins over appsettings.json.
@@ -16,6 +17,7 @@ builder.Services.AddOptions<PaymentsProxyOptions>()
         }
     })
     .ValidateDataAnnotations()
+    .Validate(o => o.MaxAmounts.Values.All(max => max > 0), "Every PaymentsProxy:MaxAmounts value must be greater than zero.")
     .ValidateOnStart();
 
 // In Development, ASP.NET Core throws on a malformed body. Always answer a plain 400 instead.
@@ -25,10 +27,12 @@ builder.Services.AddExceptionHandler<PaymentExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ILegacyPaymentClient, LegacyPaymentClient>();
 builder.Services.AddSingleton<IdempotencyStore>();
+builder.Services.AddSingleton<DuplicateGuard>();
 builder.Services.AddSingleton<PaymentsService>();
 
 var app = builder.Build();
 
+app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.MapPaymentEndpoints();
