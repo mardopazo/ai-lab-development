@@ -13,7 +13,7 @@ SLN=AiLab.slnx
 
 dotnet new web     -n LegacySoapSim -o src/LegacySoapSim -f net10.0 --force
 dotnet new web     -n PaymentsProxy -o src/PaymentsProxy -f net10.0 --force
-dotnet new console -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
+dotnet new web     -n CatalogSearch -o src/CatalogSearch -f net10.0 --force
 dotnet new console -n McpServer      -o src/McpServer     -f net10.0 --force
 dotnet new xunit   -n AiLab.Tests   -o tests/AiLab.Tests -f net10.0 --force
 

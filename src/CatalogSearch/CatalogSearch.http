@@ -1,0 +1,16 @@
+# Run the service first:
+#   dotnet run --project src/CatalogSearch
+
+@host = http://localhost:5300
+
+### Waterproof jackets up to 80 dollars, in stock in size M
+GET {{host}}/api/products?category=jackets&waterproof=true&maxPrice=80&size=M&inStockOnly=true
+
+### Free text
+GET {{host}}/api/products?text=trail%20jacket
+
+### Unknown category: 400 with the valid values
+GET {{host}}/api/products?category=laptops
+
+### Stock of one product and size
+GET {{host}}/api/products/JKT-001/stock?size=M
