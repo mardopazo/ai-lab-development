@@ -25,6 +25,7 @@ builder.Services.AddOptions<PaymentsProxyOptions>()
 builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 builder.Services.AddCallerAuthentication();
 builder.Services.AddExceptionHandler<PaymentExceptionHandler>();
+// Singletons on purpose: the keys, owners and pending payments are kept in memory and shared by every request.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ILegacyPaymentClient, LegacyPaymentClient>();
 builder.Services.AddSingleton<IdempotencyStore>();
@@ -37,6 +38,8 @@ builder.Services.AddHostedService(services => services.GetRequiredService<Pendin
 
 var app = builder.Build();
 
+// The order matters. Each step wraps the ones below: the log sees the final status, and the exception handler
+// sees every error. Who the caller is (authentication) comes before what it may do (authorization).
 app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

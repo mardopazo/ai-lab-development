@@ -54,6 +54,7 @@ public sealed class SimulatedChatModel : IChatModel
         var query = Query.Parse(((UserMessage)messages[start]).Text);
         var results = messages.Skip(start + 1).OfType<ToolResultsMessage>().ToList();
 
+        // It keeps no state, like the real API: the results already in the conversation tell which step comes next.
         if (results.Count == 0)
         {
             return query.Filters == new SearchInput()
