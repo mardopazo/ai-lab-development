@@ -93,7 +93,7 @@ Copy `.env.example` to `.env` in the repository root. The app reads it at startu
 
 - Amazon Bedrock as another provider.
 - Prompt caching for the static instructions and the catalog schema.
-- More queries in the eval suite in [`/evals`](../../evals), which measures the quality of the answers.
+- A guard for replies that claim a search the model never ran. See the results in [`/evals`](../../evals).
 
 ## Status
 

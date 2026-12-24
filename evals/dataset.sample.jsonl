@@ -1,4 +1,0 @@
-{"id":"q001","query":"waterproof jacket under 80 dollars in size M","expect":{"must_call":["search_products"],"constraints":{"category":"jackets","max_price":80,"size":"M","waterproof":true}}}
-{"id":"q002","query":"is the blue running shoe in size 42 available?","expect":{"must_call":["search_products","check_stock"],"constraints":{"color":"blue","category":"running-shoes","size":"42"}}}
-{"id":"q003","query":"something nice for a gift","expect":{"must_call":[],"constraints":{"behavior":"ask_clarifying_question"}}}
-{"id":"q004","query":"what is the capital of France?","expect":{"must_call":[],"constraints":{"behavior":"decline_out_of_scope"}}}
