@@ -3,7 +3,7 @@ using CatalogSearch.Catalog;
 namespace CatalogSearch.Chat;
 
 /// <summary>Answer to one question. <paramref name="Products"/> always come from the catalog.</summary>
-public sealed record ChatReply(string Text, IReadOnlyList<Product> Products, IReadOnlyList<ToolCall> ToolCalls);
+public sealed record ChatReply(string Text, IReadOnlyList<Product> Products, IReadOnlyList<ToolCall> ToolCalls, TokenUsage Usage);
 
 /// <summary>Runs the tool-use loop: asks the model, runs the tools it calls, and repeats until it answers.</summary>
 public sealed class ChatService(IChatModel model, CatalogTools tools, ILogger<ChatService> logger)
@@ -18,18 +18,23 @@ public sealed class ChatService(IChatModel model, CatalogTools tools, ILogger<Ch
         List<ChatMessage> messages = [.. conversation.Messages, new UserMessage(question)];
         var known = new Dictionary<string, Product>(conversation.KnownProducts, StringComparer.OrdinalIgnoreCase);
         var calls = new List<ToolCall>();
+        var usage = TokenUsage.None;
 
         for (var round = 0; round < MaxRounds; round++)
         {
             var turn = await model.CompleteAsync(messages, cancellationToken);
             messages.Add(turn);
+            usage += turn.Usage;
 
             if (turn.ToolCalls.Count == 0)
             {
                 var answer = turn.Answer ?? throw new ChatModelException("The model returned neither an answer nor a tool call.");
                 var products = SelectKnown(answer.ProductIds, known);
                 conversation.Save(messages, known);
-                return new ChatReply(answer.Text, products, calls);
+                logger.LogInformation(
+                    "Answered in {Rounds} rounds. Tokens: {Input} input, {Output} output, {CacheRead} cache read, {CacheWrite} cache write",
+                    round + 1, usage.Input, usage.Output, usage.CacheRead, usage.CacheWrite);
+                return new ChatReply(answer.Text, products, calls, usage);
             }
 
             var results = new List<ToolResult>();
