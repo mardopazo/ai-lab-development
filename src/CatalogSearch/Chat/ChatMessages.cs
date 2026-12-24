@@ -38,4 +38,13 @@ public sealed record ToolCall(string Id, string Name, JsonElement Input);
 public sealed record ToolResult(string CallId, string Content, bool IsError);
 
 /// <summary>Final text and the products to show with it, by ID.</summary>
-public sealed record ModelAnswer(string Text, IReadOnlyList<string> ProductIds);
+/// <param name="Kind">What the model says it is answering, so it can be checked. Null when the model does not say.</param>
+public sealed record ModelAnswer(string Text, IReadOnlyList<string> ProductIds, AnswerKind? Kind = null);
+
+public enum AnswerKind
+{
+    Products,
+    NoMatches,
+    Question,
+    OutOfScope,
+}

@@ -35,7 +35,7 @@ Wraps the SOAP service behind a clean REST API. Responsibilities:
 ### CatalogSearch
 Web application on `http://localhost:5300`. It serves a chat page and exposes a filtered search and a stock check over HTTP, backed by `IProductCatalog`. There are two implementations, chosen by the `Catalog:Provider` setting: in memory from `data/catalog.json` (default), or a SQLite database created from that file.
 
-The page has a messaging-style chat and a table with the results of each query. `ChatService` runs the tool-use loop: the model calls `search_products` and `check_stock` instead of guessing, and only products returned by a tool can be shown. The model sits behind `IChatModel`; the `Chat:Provider` setting chooses Claude or a simulated model that needs no credentials (default). Quality is measured by the eval suite in `evals/`, which runs the same `ChatService`.
+The page has a messaging-style chat and a table with the results of each query. `ChatService` runs the tool-use loop: the model calls `search_products` and `check_stock` instead of guessing, and only products returned by a tool can be shown. An answer that claims results without a search behind it is sent back to the model. The model sits behind `IChatModel`; the `Chat:Provider` setting chooses Claude or a simulated model that needs no credentials (default). Quality is measured by the eval suite in `evals/`, which runs the same `ChatService`.
 
 Planned: prompt caching for the static catalog schema and instructions.
 

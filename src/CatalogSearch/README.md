@@ -57,6 +57,7 @@ Open `http://localhost:5300` for a messaging-style chat. Below it, each question
 
 - A question becomes tool calls (`search_products`, `check_stock`), whose results go back to the model until it answers.
 - The model answers with a text and product IDs. An ID that no tool returned in that chat is dropped, and the table is filled from the catalog, so it cannot show an invented product. The text itself is not checked.
+- The model also states the kind of its answer. If it presents products or says that nothing matches without a search or product behind it, the answer is not shown and the model is asked to search. If it does it again, the customer sees an error.
 - An invalid tool call goes back to the model as an error it can correct. After 6 rounds without an answer, the question fails.
 - Chats are kept in server memory for 30 idle minutes, with up to 20 questions each.
 
@@ -93,7 +94,6 @@ Copy `.env.example` to `.env` in the repository root. The app reads it at startu
 
 - Amazon Bedrock as another provider.
 - Prompt caching for the static instructions and the catalog schema.
-- A guard for replies that claim a search the model never ran. See the results in [`/evals`](../../evals).
 
 ## Status
 
