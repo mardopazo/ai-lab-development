@@ -16,6 +16,12 @@ Everything here is generic and uses **fictional data**. The goal is to show reus
 
 > **Status:** the payment services and the catalog chat work. The MCP server and Amazon Bedrock are next. See [docs/roadmap.md](docs/roadmap.md).
 
+## What it looks like
+
+![Catalog chat answering one question in English and one in Spanish, with a table of products for each](docs/images/catalog-chat.png)
+
+The catalog chat with `claude-haiku-5-5`. The tables come from the catalog, not from the text of the model, and show the searches that the model asked for.
+
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md).
