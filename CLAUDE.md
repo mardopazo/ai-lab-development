@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this project is
 
-`ai-lab-development` is a public lab that shows how to add AI to a legacy-style integration stack with .NET 10 and Claude. It contains a fake SOAP service, a REST proxy over it, an AI-powered catalog search, and an MCP server that exposes both as tools.
+`ai-lab-development` is a public lab that shows how to add AI to a legacy-style integration stack with .NET 10 and Claude. It contains a fake SOAP service, a REST proxy over it, an AI-powered catalog search, and an MCP server, in development, that will expose both as tools.
 
 ## Hard rules
 
@@ -18,7 +18,7 @@ Guidance for Claude Code when working in this repository.
 - `src/LegacySoapSim`: fake SOAP payment service
 - `src/PaymentsProxy`: REST proxy over the SOAP service (business rules, logging, verification)
 - `src/CatalogSearch`: natural-language search with the Claude API (tool use, prompt caching)
-- `src/McpServer`: MCP server exposing proxy and catalog tools
+- `src/McpServer`: MCP server that will expose proxy and catalog tools (in development)
 - `evals/`: query dataset and grading code
 - `data/`: fictional catalog data
 - `tests/`: unit and integration tests
